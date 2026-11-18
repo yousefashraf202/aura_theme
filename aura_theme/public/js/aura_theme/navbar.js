@@ -45,7 +45,7 @@ aura_theme.navbar = {
 
 		// Ctrl/Cmd+K also opens search (Ctrl+G stays as Frappe's own shortcut). Not inside editors.
 		$(document).on("keydown", (e) => {
-			if (!(e.ctrlKey || e.metaKey) || String(e.key).toLowerCase() !== "k") return;
+			if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase() !== "k") return;
 			if ($(e.target).closest(".ql-editor, .CodeMirror, .ace_editor, textarea").length) return;
 			e.preventDefault();
 			$("#navbar-search").trigger("focus").select();
