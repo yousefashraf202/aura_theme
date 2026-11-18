@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, getdate, nowdate
 
-from aura_theme.api import counts_for
+from aura_theme.api import counts_for, safe_url
 
 MENU_TTL = 600
 DASH_TTL = 300
@@ -24,13 +24,25 @@ def clear_cache(doc=None, method=None):
 		frappe.cache.delete_keys(prefix)
 
 
+def clear_user_cache(doc=None, method=None):
+	"""Roles or user permissions changed: drop that user's cached menus, dashboards and counts."""
+	user = doc.get("user") if doc and doc.doctype == "User Permission" else doc and doc.name
+	if not user:
+		return
+	for prefix in ("aura_menu", "aura_mod", "aura_dash", "aura_quick_create"):
+		frappe.cache.delete_keys(f"{prefix}:{user}:")
+
+
 def _workspace(page):
 	"""Validated Desk Workspace object for the current user, or PermissionError."""
 	from frappe.desk.desktop import Workspace
 
-	page = frappe.parse_json(page)
+	try:
+		page = frappe.parse_json(page)
+	except Exception:
+		page = None
 	name = page.get("name") if isinstance(page, dict) else page
-	if not name or not frappe.db.exists("Workspace", name):
+	if not name or not isinstance(name, str) or not frappe.db.exists("Workspace", name):
 		frappe.throw(_("Workspace not found"), frappe.DoesNotExistError)
 	doc = frappe.get_cached_doc("Workspace", name)
 	if not doc.public and doc.for_user != frappe.session.user:
@@ -59,6 +71,8 @@ def get_workspace_menu(page) -> dict:
 		for s in ws.get_shortcuts()
 		if s.get("link_to") or s.get("url")
 	]
+	for s in shortcuts:
+		s["url"] = safe_url(s["url"])
 	cards = []
 	for c in ws.get_links():
 		links = [
@@ -69,6 +83,8 @@ def get_workspace_menu(page) -> dict:
 			for l in c.get("links", [])
 			if l.get("link_to") and l.get("type") != "Card Break"
 		]
+		for l in links:
+			l["url"] = safe_url(l["url"])
 		if links:
 			cards.append({"label": c.get("label"), "links": links})
 

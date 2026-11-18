@@ -12,30 +12,52 @@ from frappe.translate import get_all_translations
 SKIP_MODULES = ("Aura Theme",)
 
 
-def _sql(query: str) -> list[str]:
-	return [r[0] for r in frappe.db.sql(query) if r and isinstance(r[0], str) and r[0].strip()]
+def _names(doctype: str, field: str, distinct: bool = False) -> list[str]:
+	"""Values of one column of a table, as plain non-empty strings."""
+	table = frappe.qb.DocType(doctype)
+	query = frappe.qb.from_(table).select(table[field])
+	if distinct:
+		query = query.distinct()
+	return [r[0] for r in query.run() if r and isinstance(r[0], str) and r[0].strip()]
 
 
 def _sources() -> dict[str, list[str]]:
 	"""kind -> every name a user can see in the interface."""
-	skip = ",".join(frappe.db.escape(m) for m in SKIP_MODULES)
+	from frappe.query_builder.functions import IfNull
+
+	doctype, field = frappe.qb.DocType("DocType"), frappe.qb.DocType("DocField")
+	doctype_names = (
+		frappe.qb.from_(doctype)
+		.select(doctype.name)
+		.where(IfNull(doctype.custom, 0) == 0)
+		.where(doctype.module.notin(SKIP_MODULES))
+		.run()
+	)
+	field_labels = (
+		frappe.qb.from_(field)
+		.join(doctype)
+		.on(doctype.name == field.parent)
+		.select(field.label)
+		.distinct()
+		.where(field.label.isnotnull())
+		.where(doctype.module.notin(SKIP_MODULES))
+		.run()
+	)
+	clean = lambda rows: [r[0] for r in rows if r and isinstance(r[0], str) and r[0].strip()]  # noqa: E731
 	return {
-		"Module": _sql("select name from `tabModule Def`"),
-		"DocType": _sql(f"select name from tabDocType where ifnull(custom,0)=0 and module not in ({skip})"),
-		"Field label": _sql(
-			f"select distinct f.label from tabDocField f join tabDocType d on d.name=f.parent "
-			f"where f.label is not null and d.module not in ({skip})"
-		),
-		"Workspace": _sql("select label from tabWorkspace") + _sql("select title from tabWorkspace"),
-		"Workspace item": _sql("select distinct label from `tabWorkspace Link`")
-		+ _sql("select distinct label from `tabWorkspace Shortcut`")
-		+ _sql("select distinct label from `tabWorkspace Chart`")
-		+ _sql("select distinct label from `tabWorkspace Number Card`"),
-		"Report": _sql("select name from tabReport"),
-		"Page": _sql("select title from tabPage"),
-		"Role": _sql("select name from tabRole"),
-		"Workflow state": _sql("select name from `tabWorkflow State`"),
-		"Dashboard": _sql("select name from `tabDashboard Chart`") + _sql("select name from `tabNumber Card`"),
+		"Module": _names("Module Def", "name"),
+		"DocType": clean(doctype_names),
+		"Field label": clean(field_labels),
+		"Workspace": _names("Workspace", "label") + _names("Workspace", "title"),
+		"Workspace item": _names("Workspace Link", "label", True)
+		+ _names("Workspace Shortcut", "label", True)
+		+ _names("Workspace Chart", "label", True)
+		+ _names("Workspace Number Card", "label", True),
+		"Report": _names("Report", "name"),
+		"Page": _names("Page", "title"),
+		"Role": _names("Role", "name"),
+		"Workflow state": _names("Workflow State", "name"),
+		"Dashboard": _names("Dashboard Chart", "name") + _names("Number Card", "name"),
 	}
 
 

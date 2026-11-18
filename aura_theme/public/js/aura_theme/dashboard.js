@@ -5,6 +5,11 @@
 frappe.provide("aura_theme");
 
 const esc = (s) => frappe.utils.escape_html(s == null ? "" : String(s));
+const safe_href = (u) => {
+	const v = String(u == null ? "" : u);
+	const m = v.replace(/[\u0000-\u0020\u007f]/g, "").match(/^([a-z][a-z0-9+.\-]*):/i);
+	return m && !/^(https?|mailto)$/i.test(m[1]) ? "#" : v;
+};
 const ico = (n, size = "md") => frappe.utils.icon(n, size);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const _pct = (cur, prev) => (prev ? Math.round((100 * (cur - prev)) / prev) : cur ? 100 : null);
@@ -291,7 +296,7 @@ aura_theme.Dashboards = class Dashboards {
 
 	step(s) {
 		const body = `<span class="aura-step-dot ${s.done ? "done" : ""}">${s.done ? ico("es-line-tick", "xs") : ""}</span><span>${esc(s.title)}</span>`;
-		if (s.video) return `<li><a href="${esc(s.video)}" target="_blank" rel="noopener">${body}</a></li>`;
+		if (s.video) return `<li><a href="${esc(safe_href(s.video))}" target="_blank" rel="noopener">${body}</a></li>`;
 		if (s.route) return `<li><a href="${esc(s.route)}">${body}</a></li>`;
 		return `<li><span class="aura-step-static">${body}</span></li>`;
 	}

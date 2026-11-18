@@ -18,7 +18,11 @@ aura_theme.store = {
 		try {
 			localStorage.setItem(this._key(name), JSON.stringify(value));
 		} catch (e) {
-			/* storage unavailable: ignore */
+			// storage unavailable or full (QuotaExceededError): the theme works without it, so only note it once
+			if (!this._warned) {
+				this._warned = true;
+				console.warn("Aura Theme: could not save to browser storage", e && e.name);
+			}
 		}
 	},
 };

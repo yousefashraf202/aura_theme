@@ -7,6 +7,12 @@
 frappe.provide("aura_theme");
 
 const esc = (s) => frappe.utils.escape_html(s == null ? "" : String(s));
+// links that could run script (javascript:, data: ...) are neutralised; relative, /path, http(s) and mailto pass
+const safe_href = (u) => {
+	const v = String(u == null ? "" : u);
+	const m = v.replace(/[\u0000-\u0020\u007f]/g, "").match(/^([a-z][a-z0-9+.\-]*):/i);
+	return m && !/^(https?|mailto)$/i.test(m[1]) ? "#" : v;
+};
 const slug = (s) => frappe.router.slug(s);
 
 aura_theme.Shell = class Shell {
@@ -297,7 +303,7 @@ aura_theme.Shell = class Shell {
 
 	link(label, href, doctype, icon) {
 		return `<li class="aura-link-row" data-label="${esc(label.toLowerCase())}">
-			<a class="aura-link" href="${esc(href)}" ${doctype ? `data-doctype="${esc(doctype)}"` : ""}>
+			<a class="aura-link" href="${esc(safe_href(href))}" ${doctype ? `data-doctype="${esc(doctype)}"` : ""}>
 				${icon ? `<span class="aura-link-icon">${frappe.utils.icon(icon, "sm")}</span>` : ""}
 				<span class="aura-link-label">${esc(label)}</span>
 				<span class="aura-count" hidden></span>

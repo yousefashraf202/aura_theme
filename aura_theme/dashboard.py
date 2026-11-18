@@ -11,6 +11,8 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, add_months, date_diff, get_datetime, getdate, nowdate, strip_html
 
+from aura_theme.api import safe_url
+
 GS_KEY = "aura_getting_started_dismissed"
 MAX_ITEMS = 25
 
@@ -480,7 +482,7 @@ def _step(s):
 	elif s.action == "Go to Page" and s.path:
 		route = "/app/" + s.path.lstrip("/")
 	elif s.action == "Watch Video":
-		video = s.video_url
+		video = safe_url(s.video_url)
 	return {
 		"title": _(s.title),
 		"done": bool(s.is_complete or s.is_skipped),

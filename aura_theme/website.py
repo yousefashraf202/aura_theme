@@ -65,7 +65,8 @@ def update_context(context):
 		extra = f"<style id='aura-web-tokens'>{css}</style><script>window.aura_brand={payload};</script>"
 		context.head_html = (context.get("head_html") or "") + extra
 	except Exception:
-		frappe.log_error("aura_theme website context")
+		# the page still renders with Frappe's defaults, but leave a traceback an admin can find
+		frappe.log_error(title="Aura Theme: login/website branding failed", message=frappe.get_traceback())
 
 
 def aura_splash_logo() -> str:

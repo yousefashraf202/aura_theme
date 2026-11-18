@@ -22,7 +22,13 @@ doc_events = {
 	"Workspace": {
 		"on_update": "aura_theme.menu.clear_cache",
 		"on_trash": "aura_theme.menu.clear_cache",
-	}
+	},
+	"User": {"on_update": "aura_theme.menu.clear_user_cache"},
+	"User Permission": {
+		"after_insert": "aura_theme.menu.clear_user_cache",
+		"on_update": "aura_theme.menu.clear_user_cache",
+		"on_trash": "aura_theme.menu.clear_user_cache",
+	},
 }
 
 jinja = {"methods": ["aura_theme.website.aura_splash_logo"]}
