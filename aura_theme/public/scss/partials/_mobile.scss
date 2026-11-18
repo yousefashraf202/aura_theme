@@ -1,0 +1,78 @@
+// Phones and tablets. Desktop rules live in the other partials; only what needs to change is here.
+// Written with logical properties so the generated right-to-left build mirrors correctly.
+
+// ---------- tablets and below ----------
+@media (max-width: 991.98px) {
+	html[data-theme] {
+		--navbar-height: 56px;
+	}
+
+	.navbar {
+		padding-inline: 10px;
+		gap: 6px;
+
+		#navbar-breadcrumbs { display: none; }
+		.search-bar { flex: 1 1 auto; max-width: none; min-width: 0; }
+		.aura-kbd { display: none; }
+		.navbar-nav { gap: 4px; flex-wrap: nowrap; }
+		.aura-rem-time { display: none; }
+	}
+
+	// every dropdown fits the screen
+	.navbar .dropdown-menu,
+	.navbar .dropdown-notifications .dropdown-menu,
+	.aura-rem-menu {
+		max-width: calc(100vw - 16px);
+		width: min(380px, calc(100vw - 16px));
+	}
+
+	.page-head .page-head-content { flex-wrap: wrap; row-gap: 8px; }
+	.page-head .standard-actions { flex-wrap: wrap; gap: 6px; }
+	.layout-main-section, .layout-main { min-width: 0; }
+}
+
+// ---------- phones ----------
+@media (max-width: 575.98px) {
+	.navbar {
+		.aura-home-txt { display: none; }
+		.aura-home-chip { margin: 0; }
+		.btn-reset, .nav-link { min-width: 38px; min-height: 38px; }
+	}
+
+	// 16px stops iOS from zooming into fields; taller targets for thumbs
+	html[data-theme] {
+		.form-control, input.input-with-feedback, select.form-control, textarea.form-control {
+			font-size: 16px;
+			min-height: 44px;
+		}
+		.btn { min-height: 40px; }
+	}
+
+	.page-head { padding-inline: 12px; }
+	.page-title .title-text { font-size: 17px; max-width: 58vw; }
+	.layout-main-section { padding-inline: 0; }
+
+	// list view: tabs scroll sideways, filters stack
+	.aura-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+	.aura-tab { flex: none; }
+	.standard-filter-section { flex-wrap: wrap; gap: 8px; }
+	.list-row-head .list-row-col:not(.list-subject):not(.list-row-activity) { display: none; }
+	.list-row .list-row-col:not(.list-subject):not(.list-row-activity):not(.level-right) { display: none; }
+
+	// forms
+	.form-layout .form-column { padding-inline: 12px; }
+	.form-section.card-section, .form-dashboard-section { padding-inline: 12px; }
+	.aura-summary { flex-wrap: wrap; }
+	.form-tabs-list .form-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+	.form-tabs-list .form-tabs .nav-item { flex: none; }
+	.grid-heading-row, .grid-row .data-row { font-size: 12.5px; }
+	.form-grid-container, .form-grid { overflow-x: auto; }
+
+	// reports scroll inside their own frame
+	.report-wrapper, .datatable { max-width: 100%; }
+
+	// dialogs use the full width
+	.modal-dialog { margin: 8px; max-width: none; }
+	.modal-content { border-radius: 16px; }
+	.modal-footer { flex-wrap: wrap; }
+}

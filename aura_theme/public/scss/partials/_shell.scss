@@ -1,0 +1,755 @@
+// Aura shell. Layout contract: the shell is fixed and Frappe's .main-section is pushed
+// aside by --aura-shell-w, so no core element needs to know the shell exists.
+//   compact:  rail (84px) + child panel (248px)
+//   expanded: ONE sidebar as wide as rail + panel, full module names, menu inline
+:root {
+	--aura-rail-w: 84px;
+	--aura-panel-w: 248px;
+	--aura-expanded-w: calc(var(--aura-rail-w) + var(--aura-panel-w));
+}
+
+body.aura-shell-on {
+	--aura-shell-w: var(--aura-rail-w);
+
+	&.aura-panel-open {
+		--aura-shell-w: calc(var(--aura-rail-w) + var(--aura-panel-w));
+	}
+
+	&.aura-expanded {
+		--aura-shell-w: var(--aura-expanded-w);
+	}
+
+	// the navbar lives inside .main-section, so shifting the section moves both
+	.main-section {
+		margin-inline-start: var(--aura-shell-w);
+		transition: margin-inline-start 0.2s ease;
+	}
+
+	// The workspace sidebar is replaced by the shell, so Frappe's "toggle sidebar"
+	// button on workspace pages has nothing left to toggle.
+	[data-page-route="Workspaces"] .sidebar-toggle-btn {
+		display: none;
+	}
+
+	@media (min-width: 992px) {
+		.aura-shell-toggle {
+			display: none;
+		}
+
+		[data-page-route="Workspaces"] .layout-side-section {
+			display: none;
+		}
+
+	}
+
+	// Workspace pages are never shown (the dashboard replaces them, see dashboard.js)
+	[data-page-route="Workspaces"] .layout-main-section-wrapper,
+	[data-page-route="Workspaces"] .page-head {
+		display: none;
+	}
+}
+
+
+.aura-shell {
+	position: fixed;
+	inset-block: 0;
+	inset-inline-start: 0;
+	z-index: 1030;
+	display: flex;
+	background-color: var(--fg-color);
+	border-inline-end: 1px solid var(--border-color);
+	transition: transform 0.2s ease;
+}
+
+// ---------- rail (compact) ----------
+.aura-rail {
+	width: var(--aura-rail-w);
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 0 0 10px;
+	gap: 6px;
+	// The main sidebar is always dark, tinted with the user's colour, so it reads as a
+	// different layer from the light module panel beside it.
+	--rail-text: rgba(255, 255, 255, 0.72);
+	--rail-text-strong: #fff;
+	--rail-hover: rgba(255, 255, 255, 0.09);
+	--rail-active: rgba(255, 255, 255, 0.15);
+	--rail-line: rgba(255, 255, 255, 0.14);
+	background-color: color-mix(in srgb, var(--aura-primary) 14%, #0b1220);
+	color: var(--rail-text);
+}
+
+.aura-rail-logo {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	width: 100%;
+	height: 64px; // same band as the navbar
+	flex: none;
+	padding: 12px 14px;
+	margin-bottom: 4px;
+	border-bottom: 1px solid var(--rail-line);
+	color: var(--rail-text-strong);
+	text-decoration: none;
+
+	&:hover {
+		color: var(--rail-text-strong);
+		text-decoration: none;
+	}
+
+	// A fixed-size container: whatever is uploaded (SVG without dimensions, wide wordmark,
+	// tall mark, huge raster) is scaled to fit inside it, centered, never cropped or
+	// stretched. Definite pixel sizes matter: percentage heights collapse for SVGs that
+	// have no intrinsic size.
+	.aura-logo-tile {
+		flex: none;
+		box-sizing: border-box;
+		width: 56px;
+		height: 40px;
+		overflow: hidden;
+
+		img {
+			display: block;
+			width: 100%;
+			height: 100%;
+			object-fit: contain;
+			object-position: center;
+		}
+	}
+
+	.aura-logo-name {
+		display: none;
+		font-size: 19px;
+		font-weight: 700;
+		letter-spacing: -0.01em;
+		white-space: nowrap;
+	}
+
+	// no dark-background logo uploaded: seat the logo on a light tile so it is never lost
+	&.on-light .aura-logo-tile {
+		padding: 4px 8px;
+		border-radius: var(--border-radius-md);
+		background: #fff;
+	}
+}
+
+.aura-rail-search,
+.aura-rail-caret,
+.aura-sub {
+	display: none;
+}
+
+.aura-rail-list {
+	list-style: none;
+	margin: 0;
+	padding: 6px 6px;
+	width: 100%;
+	flex: 1;
+	overflow-y: auto;
+	overflow-x: hidden;
+	scrollbar-width: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+
+	// expanded mode: a slim, rounded overlay-style scrollbar that only shows on hover
+	body.aura-expanded & {
+		scrollbar-width: thin;
+		scrollbar-color: transparent transparent;
+		transition: scrollbar-color 0.2s ease;
+
+		&:hover {
+			scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+		}
+
+		&::-webkit-scrollbar {
+			display: block;
+			width: 8px;
+		}
+
+		&::-webkit-scrollbar-track {
+			background: transparent;
+		}
+
+		&::-webkit-scrollbar-thumb {
+			border: 2px solid transparent;
+			border-radius: 8px;
+			background: transparent;
+			background-clip: padding-box;
+		}
+
+		&:hover::-webkit-scrollbar-thumb {
+			background-color: rgba(255, 255, 255, 0.28);
+		}
+
+		&::-webkit-scrollbar-thumb:hover {
+			background-color: rgba(255, 255, 255, 0.5);
+		}
+	}
+
+	li + li {
+		margin-top: 2px;
+	}
+}
+
+.aura-rail-item {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	min-height: 58px;
+	padding: 8px 3px 7px;
+	border-radius: var(--border-radius-md);
+	color: var(--rail-text);
+	text-decoration: none;
+	transition: background-color 0.15s ease, color 0.15s ease;
+
+	&:hover {
+		background-color: var(--rail-hover);
+		color: var(--rail-text-strong);
+		text-decoration: none;
+	}
+
+	&.active {
+		background: var(--aura-gradient);
+		color: var(--aura-on-primary);
+		box-shadow: var(--shadow-aura-md);
+
+		.icon {
+			--icon-stroke: var(--aura-on-primary);
+		}
+	}
+}
+
+.aura-rail-icon .icon {
+	width: 20px;
+	height: 20px;
+	--icon-stroke: currentColor;
+}
+
+// Two lines before truncating: "Manufacturing", "Financial Reports" read in full
+.aura-rail-label {
+	max-width: 100%;
+	font-size: 10.5px;
+	line-height: 1.15;
+	font-weight: 500;
+	text-align: center;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+}
+
+.aura-rail-toggle {
+	flex: none;
+	width: 40px;
+	height: 40px;
+	display: grid;
+	place-items: center;
+	border: 0;
+	border-radius: var(--border-radius);
+	background: transparent;
+	color: var(--rail-text);
+
+	&:hover {
+		background-color: var(--rail-hover);
+		color: var(--rail-text-strong);
+	}
+}
+
+// ---------- panel (compact) ----------
+body:not(.aura-panel-open) .aura-panel,
+body.aura-expanded .aura-panel {
+	display: none;
+}
+
+.aura-panel {
+	width: var(--aura-panel-w);
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.aura-panel-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 64px;
+	padding-inline: 16px 10px;
+	flex: none;
+	border-bottom: 1px solid var(--border-color);
+	margin-bottom: 10px;
+}
+
+.aura-panel-icon {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: var(--border-radius-md);
+	background: var(--aura-soft);
+	color: var(--aura-text);
+
+	.icon {
+		width: 18px;
+		height: 18px;
+		--icon-stroke: currentColor;
+	}
+}
+
+.aura-panel-title {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	font-size: 15px;
+	font-weight: 700;
+	color: var(--heading-color);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.aura-panel-close,
+.aura-panel-fold {
+	flex: none;
+	border: 0;
+	background: transparent;
+	border-radius: var(--border-radius-sm);
+	padding: 6px;
+	line-height: 0;
+	color: var(--text-muted);
+
+	&:hover {
+		background-color: var(--aura-soft);
+		color: var(--aura-text);
+	}
+}
+
+.aura-panel-search {
+	position: relative;
+	padding: 0 12px 10px;
+	flex: none;
+
+	.aura-search-icon {
+		position: absolute;
+		inset-inline-start: 24px;
+		top: 9px;
+		line-height: 0;
+		color: var(--text-light);
+		pointer-events: none;
+	}
+
+	input {
+		padding-inline-start: 34px;
+	}
+}
+
+.aura-panel-search input,
+.aura-rail-search input {
+	border-radius: var(--border-radius-full);
+}
+
+// (selector weight matches the shared .form-control rule in _controls.scss)
+.aura-rail-search input.form-control {
+	background-color: var(--rail-hover);
+	border-color: transparent;
+	color: var(--rail-text-strong);
+
+	&::placeholder {
+		color: var(--rail-text);
+	}
+
+	&:hover:not(:focus) {
+		border-color: transparent;
+	}
+
+	&:focus {
+		background-color: var(--rail-active);
+		border-color: var(--aura-primary);
+		color: var(--rail-text-strong);
+	}
+}
+
+// Links and section headers drawn inside the dark rail (expanded layout)
+.aura-rail {
+	.aura-group-head {
+		background-color: var(--rail-hover);
+		color: var(--rail-text-strong);
+
+		&:hover {
+			background-color: var(--rail-active);
+		}
+	}
+
+	.aura-group-n {
+		background: var(--rail-hover);
+	}
+
+	.aura-group-items {
+		border-inline-start-color: var(--rail-line);
+	}
+
+	.aura-link {
+		color: var(--rail-text);
+
+		&:hover {
+			background-color: var(--rail-hover);
+			color: var(--rail-text-strong);
+		}
+
+		&.active {
+			background: var(--aura-gradient);
+			color: var(--aura-on-primary);
+		}
+	}
+
+	.aura-count {
+		background-color: var(--rail-hover);
+		color: var(--rail-text);
+	}
+
+	.aura-link.active .aura-count {
+		background-color: rgba(255, 255, 255, 0.24);
+		color: var(--aura-on-primary);
+	}
+}
+
+.aura-panel-body {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 2px 10px 20px;
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--aura-primary) 35%, transparent) transparent;
+
+	&::-webkit-scrollbar {
+		width: 8px;
+	}
+
+	&::-webkit-scrollbar-track {
+		background: transparent;
+	}
+
+	&::-webkit-scrollbar-thumb {
+		border: 2px solid transparent;
+		border-radius: 8px;
+		background: color-mix(in srgb, var(--aura-primary) 30%, transparent);
+		background-clip: padding-box;
+	}
+}
+
+.aura-panel-loading,
+.aura-panel-empty {
+	padding: 16px 12px;
+	font-size: var(--text-md);
+}
+
+// ---------- expanded: one full-width sidebar ----------
+body.aura-expanded {
+	.aura-rail {
+		width: var(--aura-expanded-w);
+		align-items: stretch;
+		gap: 4px;
+	}
+
+	.aura-rail-logo {
+		justify-content: flex-start;
+		padding-inline: 18px;
+
+		.aura-logo-tile {
+			width: 180px;
+
+			img {
+				object-position: left center;
+			}
+		}
+
+		// default mark is square: keep its tile small and put the name beside it
+		&.is-default .aura-logo-tile {
+			width: 44px;
+		}
+
+		.aura-logo-name {
+			display: block;
+		}
+	}
+
+	.aura-rail-search {
+		display: block;
+		padding: 0 12px 6px;
+	}
+
+	.aura-rail-list {
+		padding: 4px 6px 4px 10px;
+	}
+
+	.aura-rail-item {
+		flex-direction: row;
+		align-items: center;
+		gap: 12px;
+		min-height: 0;
+		padding: 9px 12px;
+		text-align: start;
+	}
+
+	// Full module names: wrap rather than truncate
+	.aura-rail-label {
+		flex: 1;
+		min-width: 0;
+		font-size: 14px;
+		font-weight: 500;
+		text-align: start;
+		display: block;
+		-webkit-line-clamp: none;
+		overflow: visible;
+		overflow-wrap: anywhere;
+	}
+
+	.aura-rail-caret {
+		display: grid;
+		place-items: center;
+		opacity: 0.7;
+
+		.icon {
+			--icon-stroke: currentColor;
+			transition: transform 0.15s ease;
+		}
+	}
+
+	.aura-rail-row.is-active:not(.is-collapsed) .aura-rail-caret .icon {
+		transform: rotate(180deg);
+	}
+
+	.aura-rail-row.is-active:not(.is-collapsed) .aura-sub {
+		display: block;
+		padding: 8px 2px 12px 4px;
+	}
+
+	.aura-rail-toggle {
+		align-self: flex-end;
+		margin-inline-end: 12px;
+	}
+}
+
+// ---------- groups & links (shared by panel and expanded sidebar) ----------
+// A section header is a tinted tile with an accent pill, a caret and an item count;
+// the links beneath it are plain text indented behind a guide line.
+.aura-group {
+	margin-top: 12px;
+
+	&:first-child {
+		margin-top: 0;
+	}
+}
+
+.aura-group-head {
+	position: relative;
+	display: flex;
+	width: 100%;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 10px 8px 14px;
+	border: 0;
+	border-radius: var(--border-radius-md);
+	background-color: color-mix(in srgb, var(--aura-primary) 7%, transparent);
+	color: var(--aura-text);
+	font-size: 11.5px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	text-align: start;
+	transition: background-color 0.15s ease;
+
+	&::before {
+		content: "";
+		position: absolute;
+		inset-inline-start: 5px;
+		inset-block: 8px;
+		width: 3px;
+		border-radius: 2px;
+		background: var(--aura-primary);
+	}
+
+	&:hover {
+		background-color: var(--aura-soft-strong);
+	}
+}
+
+.aura-group-n {
+	flex: none;
+	min-width: 20px;
+	padding: 0 6px;
+	border-radius: var(--border-radius-full);
+	background: color-mix(in srgb, var(--aura-primary) 14%, transparent);
+	font-size: 10.5px;
+	font-weight: 600;
+	letter-spacing: 0;
+	text-align: center;
+}
+
+.aura-group-label {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.aura-group-caret {
+	display: grid;
+	place-items: center;
+
+	.icon {
+		--icon-stroke: currentColor;
+		transition: transform 0.15s ease;
+	}
+}
+
+.aura-group.is-collapsed {
+	.aura-group-items {
+		display: none;
+	}
+
+	.aura-group-caret .icon {
+		transform: rotate(-90deg);
+	}
+}
+
+[dir="rtl"] .aura-group.is-collapsed .aura-group-caret .icon {
+	transform: rotate(90deg);
+}
+
+.aura-group-items {
+	list-style: none;
+	margin: 4px 0 0;
+	margin-inline-start: 14px;
+	padding: 0;
+	padding-inline-start: 8px;
+	border-inline-start: 1px solid var(--border-color);
+}
+
+.aura-link {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 32px;
+	padding: 5px 10px;
+	border-radius: var(--border-radius);
+	color: var(--text-color);
+	font-size: var(--text-md);
+	font-weight: 400;
+	text-decoration: none;
+	transition: background-color 0.15s ease;
+
+	&:hover {
+		background-color: var(--aura-soft);
+		color: var(--text-color);
+		text-decoration: none;
+	}
+
+	// The page you are on: a solid theme fill, so it is the strongest thing in the menu
+	// (the section header above it stays a light tint).
+	&.active {
+		background: var(--aura-gradient);
+		color: var(--aura-on-primary);
+		font-weight: 700;
+		box-shadow: var(--shadow-aura-md);
+
+		&:hover {
+			color: var(--aura-on-primary);
+		}
+	}
+}
+
+.aura-link-label {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.aura-count {
+	flex: none;
+	padding: 1px 7px;
+	border-radius: var(--border-radius-full);
+	background-color: var(--control-bg);
+	color: var(--text-muted);
+	font-size: 11px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.aura-link.active .aura-count {
+	background-color: rgba(255, 255, 255, 0.24);
+	color: var(--aura-on-primary);
+}
+
+// ---------- mobile drawer (always the expanded layout) ----------
+.aura-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 1035;
+	background: rgba(15, 23, 42, 0.45);
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+@media (min-width: 992px) {
+	.aura-backdrop {
+		display: none;
+	}
+}
+
+.aura-shell-toggle {
+	display: none;
+}
+
+@media (max-width: 991.98px) {
+	body.aura-shell-on {
+		.main-section {
+			margin-inline-start: 0;
+		}
+
+		.aura-shell-toggle {
+			display: inline-flex;
+			align-items: center;
+			margin-inline-end: 8px;
+		}
+
+		.aura-shell {
+			z-index: 1040;
+			transform: translateX(-100%);
+			box-shadow: var(--shadow-aura-lg);
+		}
+
+		.aura-rail {
+			width: min(var(--aura-expanded-w), 88vw);
+		}
+
+		.aura-rail-toggle {
+			display: none;
+		}
+
+		&.aura-drawer-open .aura-shell {
+			transform: none;
+		}
+	}
+
+	[dir="rtl"] body.aura-shell-on .aura-shell {
+		transform: translateX(100%);
+	}
+
+	[dir="rtl"] body.aura-shell-on.aura-drawer-open .aura-shell {
+		transform: none;
+	}
+}

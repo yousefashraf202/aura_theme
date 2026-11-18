@@ -1,0 +1,40 @@
+.modal-content {
+	border-radius: var(--border-radius-lg);
+	box-shadow: var(--shadow-aura-lg);
+}
+
+.dropdown-menu,
+.popover {
+	border-radius: var(--border-radius-md);
+	box-shadow: var(--shadow-aura-lg);
+}
+
+// Toasts: coloured inline-start edge, logical so RTL mirrors for free
+.desk-alert {
+	border-radius: var(--border-radius-md);
+	box-shadow: var(--shadow-aura-lg);
+	border-inline-start: 4px solid var(--aura-primary);
+
+	&.green {
+		border-inline-start-color: var(--green-500);
+	}
+	&.red {
+		border-inline-start-color: var(--red-500);
+	}
+	&.orange,
+	&.yellow {
+		border-inline-start-color: var(--orange-500);
+	}
+}
+
+// !important is deliberate: Bootstrap's .d-lg-block utility (on this element) uses it
+html.aura-hide-help .dropdown-help,
+html.aura-hide-help .navbar-nav .dropdown-help {
+	display: none !important;
+}
+
+// Loading screen right after login: never show the Frappe logo, even before the server-side
+// splash image (website.py) is in effect.
+.splash img[src*="frappe-framework-logo"] {
+	content: url("/assets/aura_theme/images/gridify-mark.svg");
+}

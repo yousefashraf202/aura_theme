@@ -1,0 +1,38 @@
+.btn-primary,
+.btn-primary-light {
+	transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.btn-primary {
+	background-color: var(--aura-strong);
+	color: var(--aura-on-primary);
+	border-color: transparent;
+
+	&:hover,
+	&:focus {
+		background-color: var(--aura-hover);
+		color: var(--aura-on-primary);
+	}
+
+	&:active {
+		transform: translateY(1px);
+	}
+
+	&:focus-visible {
+		box-shadow: 0 0 0 3px var(--aura-ring);
+	}
+}
+
+.btn-primary-light {
+	background-color: var(--aura-soft);
+	color: var(--aura-text);
+
+	&:hover {
+		background-color: var(--aura-soft-strong);
+	}
+}
+
+.btn-default,
+.btn-secondary {
+	border-radius: var(--border-radius);
+}

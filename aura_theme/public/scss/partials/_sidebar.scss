@@ -1,0 +1,19 @@
+// Phase 1: restyle the stock v15 sidebar only. The dual-panel shell comes in Phase 2.
+.desk-sidebar,
+.list-sidebar {
+	.standard-sidebar-item,
+	.sidebar-item-container {
+		border-radius: var(--border-radius);
+		transition: background-color 0.15s ease, color 0.15s ease;
+
+		&:hover {
+			background-color: var(--aura-soft);
+		}
+
+		&.selected {
+			background-color: var(--aura-soft-strong);
+			color: var(--aura-text);
+			font-weight: 600;
+		}
+	}
+}

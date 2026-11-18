@@ -1,0 +1,119 @@
+// Navbar Appearance menu (per-user colour + mode)
+.aura-appearance-btn {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	border-radius: var(--border-radius);
+	color: var(--text-muted);
+
+	.icon {
+		stroke: currentColor;
+	}
+
+	&:hover,
+	&[aria-expanded="true"] {
+		background-color: var(--aura-soft);
+		color: var(--aura-text);
+	}
+}
+
+.aura-pop {
+	position: fixed;
+	z-index: 1060;
+	width: 272px;
+	padding: 14px;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-lg);
+	background-color: var(--popover-bg);
+	box-shadow: var(--shadow-aura-lg);
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+.aura-pop-section + .aura-pop-section {
+	margin-top: 14px;
+	padding-top: 14px;
+	border-top: 1px solid var(--border-color);
+}
+
+.aura-pop-title {
+	margin-bottom: 8px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--text-muted);
+}
+
+.aura-seg {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 2px;
+	padding: 3px;
+	border-radius: var(--border-radius);
+	background-color: var(--control-bg);
+
+	button {
+		padding: 5px 6px;
+		border: 0;
+		border-radius: var(--border-radius-sm);
+		background: transparent;
+		color: var(--text-muted);
+		font-size: var(--text-md);
+		font-weight: 500;
+
+		&.is-on {
+			background-color: var(--fg-color);
+			color: var(--aura-text);
+			font-weight: 600;
+			box-shadow: var(--shadow-aura-sm);
+		}
+	}
+}
+
+.aura-swatches {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 8px;
+}
+
+.aura-swatch {
+	position: relative;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 2px solid transparent;
+	border-radius: 50%;
+	background: linear-gradient(135deg, var(--s), var(--e));
+	box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.12);
+	transition: transform 0.12s ease;
+
+	&:hover {
+		transform: scale(1.1);
+	}
+
+	&.is-selected {
+		border-color: var(--fg-color);
+		box-shadow: 0 0 0 2px var(--aura-primary);
+
+		&::after {
+			content: "";
+			position: absolute;
+			inset: 0;
+			margin: auto;
+			width: 10px;
+			height: 6px;
+			border-inline-start: 2px solid #fff;
+			border-bottom: 2px solid #fff;
+			transform: translateY(-1px) rotate(-45deg);
+		}
+	}
+}
+
+.aura-pop-current {
+	margin-top: 10px;
+	font-size: var(--text-md);
+}

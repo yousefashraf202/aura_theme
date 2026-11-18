@@ -1,0 +1,152 @@
+// Other list views (kanban, calendar, gantt, image), dialogs, the form sidebar and print.
+// Everything uses tokens so light, dark and the generated right-to-left build all follow.
+
+// ---------- kanban ----------
+.kanban {
+	.kanban-column {
+		flex: 0 0 300px;
+
+		.kanban-column-header {
+			padding: 8px 10px;
+			border-radius: 12px 12px 0 0;
+			background: var(--aura-soft);
+			border-bottom: 2px solid var(--aura-primary);
+
+			.kanban-column-title .kanban-title { font-weight: 700; color: var(--aura-strong); }
+		}
+		.kanban-cards {
+			padding: 10px 8px;
+			border-radius: 0 0 12px 12px;
+			background: var(--control-bg);
+			border: 1px solid var(--border-color);
+			border-top: 0;
+		}
+	}
+	.kanban-card-wrapper .kanban-card {
+		border: 1px solid var(--border-color);
+		border-radius: 12px;
+		background: var(--fg-color);
+		box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+		transition: box-shadow 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+
+		&:hover { border-color: var(--aura-primary); box-shadow: 0 8px 20px -10px var(--aura-ring); transform: translateY(-1px); }
+	}
+	.add-card { border-radius: 10px; color: var(--aura-strong); font-weight: 600; &:hover { background: var(--aura-soft); } }
+}
+
+// ---------- calendar ----------
+.fc {
+	.fc-toolbar { margin-bottom: 14px; h2 { font-size: 18px; font-weight: 700; } }
+	.fc-button {
+		border-radius: 10px;
+		border: 1.5px solid var(--border-color);
+		background: var(--fg-color);
+		color: var(--text-color);
+		text-shadow: none;
+		box-shadow: none;
+		font-weight: 600;
+
+		&:hover { border-color: var(--aura-primary); color: var(--aura-strong); }
+		&.fc-state-active, &.fc-state-down { background: var(--aura-soft); border-color: var(--aura-primary); color: var(--aura-strong); }
+	}
+	.fc-day-header { padding: 8px 0; background: var(--aura-soft); color: var(--aura-strong); font-weight: 700; border-color: var(--border-color); }
+	.fc-today { background: var(--aura-soft) !important; }
+	.fc-event { border-radius: 7px; border: 0; padding: 1px 4px; font-weight: 600; }
+	.fc-unthemed td, .fc-unthemed th, .fc-unthemed .fc-divider, .fc-unthemed .fc-popover { border-color: var(--border-color); }
+}
+
+// ---------- gantt ----------
+.gantt-container {
+	.grid-header { fill: var(--aura-soft); }
+	.grid-row { fill: var(--fg-color); }
+	.grid-row:nth-child(even) { fill: var(--control-bg); }
+	.today-highlight { fill: var(--aura-soft); }
+	.bar-progress { fill: var(--aura-primary); }
+	.bar { rx: 6; ry: 6; }
+	.bar-label { font-weight: 600; }
+}
+
+// ---------- image view ----------
+.image-view-container {
+	.image-view-row { gap: 14px; }
+	.image-view-item {
+		border: 1px solid var(--border-color);
+		border-radius: 14px;
+		overflow: hidden;
+		background: var(--fg-color);
+		transition: box-shadow 0.15s ease, transform 0.15s ease;
+
+		&:hover { box-shadow: 0 12px 26px -14px var(--aura-ring); transform: translateY(-2px); }
+		.image-view-header { padding: 10px 12px; }
+		.image-view-body a { font-weight: 600; }
+	}
+}
+
+// ---------- dialogs ----------
+.modal {
+	.modal-content {
+		border: 0;
+		border-radius: 18px;
+		background: var(--fg-color);
+		box-shadow: 0 30px 80px -20px rgba(2, 8, 28, 0.5), 0 0 0 1px var(--border-color);
+		overflow: hidden;
+	}
+	.modal-header {
+		padding: 16px 20px;
+		border-bottom: 1px solid var(--border-color);
+		background: linear-gradient(180deg, var(--aura-soft), transparent);
+
+		.modal-title { font-size: 16px; font-weight: 700; }
+		.btn-modal-close, .modal-actions .btn { border-radius: 10px; }
+	}
+	.modal-body { padding: 18px 20px; }
+	.modal-footer { border-top: 1px solid var(--border-color); padding: 12px 20px; gap: 8px; }
+}
+.modal-backdrop.show { opacity: 0.55; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+
+// toasts
+#alert-container .desk-alert {
+	border-radius: 14px;
+	border: 1px solid var(--border-color);
+	background: var(--fg-color);
+	box-shadow: 0 16px 36px -14px rgba(2, 8, 28, 0.4);
+	border-inline-start: 4px solid var(--aura-primary);
+}
+
+// awesomplete (link suggestions) and dropdown menus
+.awesomplete > ul, .dropdown-menu {
+	border-radius: 12px;
+	border: 1px solid var(--border-color);
+	box-shadow: 0 16px 36px -14px rgba(2, 8, 28, 0.35);
+}
+.awesomplete > ul > li[aria-selected="true"], .dropdown-menu .dropdown-item:hover { background: var(--aura-soft); color: var(--aura-strong); }
+
+// ---------- form sidebar as a card ----------
+.form-sidebar {
+	padding: 14px;
+	border: 1px solid var(--border-color);
+	border-radius: 14px;
+	background: var(--fg-color);
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+
+	.sidebar-section { padding: 10px 0; border-bottom: 1px solid var(--border-color); &:last-child { border-bottom: 0; } }
+	.sidebar-label, .form-sidebar-stats { color: var(--text-muted); font-size: 12px; font-weight: 600; }
+	.sidebar-meta-details, .form-sidebar-stats { font-size: 12.5px; }
+	.user-actions .btn, .sidebar-section .btn-xs { border-radius: 8px; }
+	.assignments .avatar, .form-shared .avatar { box-shadow: 0 0 0 2px var(--fg-color); }
+	.add-tags-btn, .add-attachment-btn, .add-assignment-btn { color: var(--aura-strong); font-weight: 600; }
+}
+
+// ---------- print preview page and real printing of desk pages ----------
+[data-page-route="print"] {
+	.print-preview-wrapper, .print-format-container {
+		border: 1px solid var(--border-color);
+		border-radius: 14px;
+		box-shadow: 0 10px 30px -18px rgba(2, 8, 28, 0.4);
+	}
+}
+@media print {
+	.aura-shell, .aura-backdrop, .navbar, .page-head, .layout-side-section, .form-sidebar, #alert-container, .aura-summary { display: none; }
+	body.aura-shell-on .main-section { margin: 0; }
+	body { background: #fff; }
+}

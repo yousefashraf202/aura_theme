@@ -1,0 +1,76 @@
+// Defaults mirror the Gridify Blue preset so the first paint is never unstyled.
+// The server (boot.py -> colors.py) injects the real --aura-* values afterwards.
+html {
+	--aura-primary: #0388f7;
+	--aura-primary-end: #009eff;
+	--aura-font: "Inter", "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	--aura-strong: #0377d9;
+	--aura-hover: #0269bf;
+	--aura-text: #0377d9;
+	--aura-soft: rgba(3, 136, 247, 0.1);
+	--aura-soft-strong: rgba(3, 136, 247, 0.18);
+	--aura-ring: rgba(3, 136, 247, 0.28);
+	--aura-on-primary: #fff;
+}
+
+html[data-theme="dark"] {
+	--aura-hover: #1c8bea;
+	--aura-text: #0388f7;
+	--aura-soft: rgba(3, 136, 247, 0.16);
+	--aura-soft-strong: rgba(3, 136, 247, 0.26);
+	--aura-ring: rgba(3, 136, 247, 0.4);
+}
+
+// `html[data-theme]` (0,1,1) outranks Frappe's `:root` and `[data-theme="x"]` (0,1,0)
+// without !important. app.html always sets data-theme on <html>.
+html[data-theme] {
+	// Brand -> Frappe tokens
+	--primary: var(--aura-strong);
+	--primary-color: var(--aura-strong);
+	--brand-color: var(--aura-strong);
+	--btn-primary: var(--aura-strong);
+	--border-primary: var(--aura-strong);
+	--checkbox-color: var(--aura-strong);
+	--checkbox-focus-shadow: 0 0 0 3px var(--aura-ring);
+	--highlight-shadow: 0 0 0 3px var(--aura-ring);
+
+	// Shape
+	--border-radius-sm: 8px;
+	--border-radius: 10px;
+	--border-radius-md: 12px;
+	--border-radius-lg: 14px;
+	--border-radius-xl: 18px;
+
+	// Depth
+	--shadow-aura-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+	--shadow-aura-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+	--shadow-aura-lg: 0 10px 25px rgba(15, 23, 42, 0.12);
+	--card-shadow: var(--shadow-aura-sm);
+	--modal-shadow: var(--shadow-aura-lg);
+
+	// Type
+	--font-stack: var(--aura-font);
+}
+
+html[data-theme="dark"] {
+	--shadow-aura-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+	--shadow-aura-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+	--shadow-aura-lg: 0 10px 25px rgba(0, 0, 0, 0.55);
+}
+
+body {
+	font-family: var(--aura-font);
+	-webkit-font-smoothing: antialiased;
+}
+
+// Links and focus: use the AA-safe text shade
+a:not(.btn):not(.dropdown-item):not(.nav-link) {
+	&:hover {
+		color: var(--aura-hover);
+	}
+}
+
+:focus-visible {
+	outline: 2px solid var(--aura-primary);
+	outline-offset: 2px;
+}

@@ -1,0 +1,213 @@
+{
+ "actions": [],
+ "creation": "2026-11-18 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "brand_section",
+  "logo",
+  "logo_dark",
+  "brand_column",
+  "favicon",
+  "colors_section",
+  "color_preset",
+  "colors_column",
+  "custom_primary",
+  "custom_primary_end",
+  "allow_user_theme",
+  "preview_html",
+  "typography_section",
+  "font_family",
+  "layout_section",
+  "hide_help_menu",
+  "shell_column",
+  "enable_shell",
+  "show_doc_counts",
+  "enable_module_dashboards",
+  "enable_hijri_dates",
+  "login_section",
+  "login_background",
+  "login_column",
+  "login_headline",
+  "login_messages"
+ ],
+ "fields": [
+  {
+   "fieldname": "brand_section",
+   "fieldtype": "Section Break",
+   "label": "Brand"
+  },
+  {
+   "fieldname": "logo",
+   "fieldtype": "Attach Image",
+   "label": "Desk Logo",
+   "description": "Shown in the navbar. Square or wide mark, SVG or PNG. Leave empty to use the Gridify mark."
+  },
+  {
+   "fieldname": "logo_dark",
+   "fieldtype": "Attach Image",
+   "label": "Desk Logo (Dark Mode)",
+   "description": "Optional. Used when dark mode is active."
+  },
+  {
+   "fieldname": "brand_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "favicon",
+   "fieldtype": "Attach Image",
+   "label": "Favicon (Browser Tab Icon)",
+   "description": "Square image, PNG, SVG or ICO, at least 64\u00d764 px. Used on the desk, login and website pages."
+  },
+  {
+   "fieldname": "colors_section",
+   "fieldtype": "Section Break",
+   "label": "Colors"
+  },
+  {
+   "fieldname": "color_preset",
+   "fieldtype": "Select",
+   "label": "Color Preset",
+   "options": "Gridify Blue\nIndigo Blue\nViolet Purple\nOcean Teal\nEmerald Green\nSunset Orange\nRose Red\nSapphire Blue\nFuchsia Pink\nAmber Gold\nSlate Charcoal\nCrimson\nSky Cyan\nCustom",
+   "default": "Gridify Blue",
+   "description": "Every preset is contrast-checked so white text on buttons stays readable."
+  },
+  {
+   "fieldname": "colors_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "custom_primary",
+   "fieldtype": "Color",
+   "label": "Custom Primary",
+   "depends_on": "eval:doc.color_preset=='Custom'",
+   "mandatory_depends_on": "eval:doc.color_preset=='Custom'"
+  },
+  {
+   "fieldname": "custom_primary_end",
+   "fieldtype": "Color",
+   "label": "Custom Gradient End",
+   "depends_on": "eval:doc.color_preset=='Custom'",
+   "description": "Optional. Defaults to the primary colour."
+  },
+  {
+   "fieldname": "allow_user_theme",
+   "fieldtype": "Check",
+   "label": "Let Users Choose Their Own Color",
+   "default": "1",
+   "description": "Adds an Appearance menu to the navbar. Each user's choice overrides the preset above for that user only."
+  },
+  {
+   "fieldname": "preview_html",
+   "fieldtype": "HTML",
+   "label": "Live Preview"
+  },
+  {
+   "fieldname": "typography_section",
+   "fieldtype": "Section Break",
+   "label": "Typography"
+  },
+  {
+   "fieldname": "font_family",
+   "fieldtype": "Select",
+   "label": "Font Family",
+   "options": "Inter\nCairo\nTajawal\nReadex Pro\nSystem Default",
+   "default": "Inter"
+  },
+  {
+   "fieldname": "layout_section",
+   "fieldtype": "Section Break",
+   "label": "Layout"
+  },
+  {
+   "fieldname": "hide_help_menu",
+   "fieldtype": "Check",
+   "label": "Hide Help Menu",
+   "default": "1"
+  },
+  {
+   "fieldname": "shell_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "enable_shell",
+   "fieldtype": "Check",
+   "label": "Enable Aura Sidebar",
+   "default": "1",
+   "description": "Module rail + child panel replacing the workspace sidebar. Untick to fall back to Frappe's stock sidebar."
+  },
+  {
+   "fieldname": "show_doc_counts",
+   "fieldtype": "Check",
+   "label": "Show Record Counts in Sidebar",
+   "default": "1",
+   "depends_on": "enable_shell"
+  },
+  {
+   "fieldname": "enable_module_dashboards",
+   "fieldtype": "Check",
+   "default": "1",
+   "label": "Enable Per-Module Dashboards",
+   "description": "Each module gets an Overview page (cards and charts) from the first link of its menu.",
+   "depends_on": "enable_shell"
+  },
+  {
+   "fieldname": "enable_hijri_dates",
+   "fieldtype": "Check",
+   "default": "0",
+   "label": "Enable Hijri Dates",
+   "description": "Date fields get a Gregorian / Hijri switch in the picker and show the Hijri equivalent under the field. Dates are always stored as Gregorian."
+  },
+  {
+   "fieldname": "login_section",
+   "fieldtype": "Section Break",
+   "label": "Login Page"
+  },
+  {
+   "fieldname": "login_background",
+   "fieldtype": "Attach Image",
+   "label": "Login Background",
+   "description": "Full-screen picture behind the login card. Leave empty for the built-in Aura background. Wide photos 1920px or larger look best."
+  },
+  {
+   "fieldname": "login_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "login_headline",
+   "fieldtype": "Data",
+   "label": "Company Name on Login Page",
+   "description": "Shown in the login title (\"Login to \u2026\") and next to the logo. Leave empty to use the default company name."
+  },
+  {
+   "fieldname": "login_messages",
+   "fieldtype": "Small Text",
+   "label": "Motivational Messages",
+   "description": "One message per line, shown one after another on the login page. Leave empty to use the built-in set."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-11-18 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Aura Theme",
+ "name": "Theme Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

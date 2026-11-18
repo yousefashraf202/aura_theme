@@ -1,0 +1,631 @@
+// Document form
+
+// ---------- page head ----------
+.page-head .indicator-pill {
+	margin-inline-start: 8px;
+}
+
+// ---------- sections: cards with a quiet accent ----------
+.form-layout .form-section.card-section {
+	background-color: var(--card-bg);
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-lg);
+	box-shadow: var(--card-shadow);
+	margin-bottom: 14px;
+	padding: 18px 22px;
+
+	.section-head {
+		position: relative;
+		padding-inline-start: 12px;
+		font-size: 15px;
+		font-weight: 700;
+		color: var(--heading-color);
+
+		&::before {
+			content: "";
+			position: absolute;
+			inset-inline-start: 0;
+			top: 15%;
+			bottom: 15%;
+			width: 3px;
+			border-radius: 3px;
+			background: var(--aura-primary);
+		}
+
+		// collapsible sections respond to the pointer
+		&.collapsible {
+			cursor: pointer;
+
+			&:hover {
+				color: var(--aura-text);
+			}
+		}
+	}
+
+	// a collapsed section is a slim bar, not a tall empty card
+	&:has(.section-head.collapsed) {
+		padding-block: 11px;
+	}
+}
+
+// ---------- tabs: a bordered bar; the open tab is a solid rounded block ----------
+// (Frappe styles these with .form-tabs-list .form-tabs .nav-item .nav-link, so the
+// selectors below carry the same weight and win by coming later.)
+.form-tabs-list {
+	margin-bottom: 10px;
+	padding: 6px;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md);
+	background-color: var(--card-bg);
+	box-shadow: var(--card-shadow);
+
+	.form-tabs {
+		gap: 4px;
+		border-bottom: 0;
+
+		.nav-item .nav-link {
+			margin: 0;
+			padding: 8px 18px;
+			border: 0;
+			border-radius: var(--border-radius);
+			background-color: transparent;
+			font-weight: 600;
+			color: var(--aura-text);
+			transition: background-color 0.15s ease, color 0.15s ease;
+
+			&:hover {
+				background-color: var(--aura-soft);
+				color: var(--aura-text);
+			}
+
+			&.active {
+				border-bottom: 0;
+				background-color: var(--aura-strong);
+				color: var(--aura-on-primary);
+				box-shadow: var(--shadow-aura-sm);
+			}
+
+			&:focus-visible {
+				outline: 2px solid var(--aura-primary);
+				outline-offset: 1px;
+			}
+		}
+	}
+}
+
+// ---------- fields: a quiet accent edge marks every editable input ----------
+.form-layout .frappe-control:not([data-fieldtype="Check"]):not([data-fieldtype="Table"]) {
+	.form-control:not(:disabled):not([readonly]) {
+		border-inline-start: 3px solid color-mix(in srgb, var(--aura-primary) 55%, var(--border-color));
+	}
+
+	// required fields: full-strength edge
+	&:has(.control-label.reqd) .form-control:not(:disabled):not([readonly]) {
+		border-inline-start-color: var(--aura-primary);
+	}
+
+	.form-control:focus {
+		border-inline-start-color: var(--aura-primary);
+	}
+
+	.help-box {
+		margin-top: 4px;
+		font-size: 12px;
+		color: var(--text-light);
+	}
+}
+
+// ---------- checkboxes: each is a card that fills when ticked ----------
+.form-layout .frappe-control[data-fieldtype="Check"] {
+	.checkbox {
+		margin-bottom: 4px;
+
+		label {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			width: 100%;
+			margin: 0;
+			padding: 10px 14px;
+			border: 1px solid var(--border-color);
+			border-radius: var(--border-radius);
+			background: var(--fg-color);
+			cursor: pointer;
+			transition: background-color 0.15s ease, border-color 0.15s ease;
+
+			&:hover {
+				border-color: color-mix(in srgb, var(--aura-primary) 45%, var(--border-color));
+			}
+
+			&:has(input:checked) {
+				border-color: color-mix(in srgb, var(--aura-primary) 50%, var(--border-color));
+				background: var(--aura-soft);
+				color: var(--aura-text);
+				font-weight: 600;
+			}
+		}
+	}
+
+	.help-box {
+		margin: 0 0 10px;
+		padding-inline: 2px;
+		font-size: 12px;
+		color: var(--text-light);
+	}
+}
+
+// ---------- key totals stand out ----------
+.frappe-control[data-fieldname="grand_total"],
+.frappe-control[data-fieldname="rounded_total"],
+.frappe-control[data-fieldname="outstanding_amount"],
+.frappe-control[data-fieldname="base_grand_total"] {
+	.control-value,
+	.like-disabled-input,
+	input.form-control {
+		padding: 8px 12px;
+		border: 1px solid color-mix(in srgb, var(--aura-primary) 30%, var(--border-color));
+		border-radius: var(--border-radius);
+		background-color: var(--aura-soft);
+		font-size: 18px;
+		font-weight: 700;
+		color: var(--aura-text);
+	}
+}
+
+.frappe-control[data-fieldname="outstanding_amount"] {
+	.control-value,
+	.like-disabled-input,
+	input.form-control {
+		border-color: color-mix(in srgb, #f59e0b 45%, var(--border-color));
+		background-color: color-mix(in srgb, #f59e0b 12%, transparent);
+		color: var(--heading-color);
+	}
+}
+
+// ---------- child tables ----------
+.form-grid {
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md);
+	overflow: hidden;
+	background: var(--fg-color);
+
+	.grid-heading-row {
+		background-color: color-mix(in srgb, var(--aura-primary) 11%, var(--fg-color));
+		border-bottom: 2px solid color-mix(in srgb, var(--aura-primary) 35%, var(--border-color));
+
+		.grid-static-col,
+		.col,
+		.static-area {
+			font-size: 11px;
+			font-weight: 700;
+			letter-spacing: 0.05em;
+			text-transform: uppercase;
+			color: var(--aura-text);
+		}
+	}
+
+	.grid-row {
+		border-bottom: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
+		transition: background-color 0.12s ease;
+
+		&:last-child {
+			border-bottom: 0;
+		}
+	}
+
+	.grid-row:hover:not(.grid-heading-row):not(.editable-row) {
+		background-color: color-mix(in srgb, var(--aura-primary) 5%, var(--fg-color));
+	}
+
+	.grid-row.editable-row {
+		box-shadow: inset 3px 0 0 var(--aura-primary);
+	}
+
+	.row-index {
+		font-weight: 600;
+		color: var(--text-muted);
+	}
+
+	.grid-empty {
+		padding-block: 28px;
+		color: var(--text-muted);
+	}
+}
+
+// the "Add Row" / "Download" buttons under a table
+.grid-footer {
+	padding-top: 10px;
+
+	.btn,
+	.grid-add-row {
+		height: 30px;
+		padding: 0 14px;
+		border-radius: var(--border-radius-full);
+		font-weight: 600;
+	}
+}
+
+// ---------- connections, timeline ----------
+.form-dashboard .document-link .btn {
+	border-radius: var(--border-radius-full);
+}
+
+.new-timeline .timeline-item .timeline-content,
+.timeline-message-box {
+	border-radius: var(--border-radius-md);
+}
+
+.comment-box .comment-input-wrapper,
+.comment-box .ql-editor {
+	border-radius: var(--border-radius-md);
+}
+
+// ---------- form sidebar ----------
+.form-sidebar .sidebar-menu a,
+.form-sidebar .sidebar-section a {
+	border-radius: var(--border-radius);
+
+	&:hover {
+		color: var(--aura-text);
+	}
+}
+
+// ---------- summary strip (js/aura_theme/screens.js) ----------
+// A slim one-line bar. Cells sit side by side and wrap only when the screen is narrow.
+.aura-summary {
+	display: flex;
+	flex-wrap: wrap;
+	margin-bottom: 10px;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md);
+	background: var(--card-bg);
+	overflow: hidden;
+}
+
+.aura-sum {
+	display: flex;
+	flex: 0 1 auto;
+	flex-direction: column;
+	min-width: 0;
+	padding: 6px 16px;
+	border-inline-end: 1px solid var(--border-color);
+
+	&:last-child {
+		border-inline-end: 0;
+	}
+
+	&.party {
+		flex: 1 1 180px;
+	}
+
+	&.money {
+		background: var(--aura-soft);
+	}
+
+	&.owing {
+		background: color-mix(in srgb, #f59e0b 12%, transparent);
+	}
+
+	&.paid .aura-sum-value {
+		color: #059669;
+	}
+
+	&.bad .aura-sum-value,
+	&.bad .aura-sum-label {
+		color: #dc2626;
+	}
+}
+
+.aura-sum-label {
+	font-size: 10.5px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	line-height: 1.3;
+	text-transform: uppercase;
+	color: var(--text-muted);
+}
+
+.aura-sum-value {
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--heading-color);
+	white-space: nowrap;
+}
+
+.aura-sum.party .aura-sum-value {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.aura-sum.money .aura-sum-value {
+	color: var(--aura-text);
+}
+
+@media (max-width: 575.98px) {
+	.aura-sum {
+		flex: 1 1 45%;
+		border-bottom: 1px solid var(--border-color);
+	}
+}
+
+
+// ---------- link fields (js/aura_theme/screens.js) ----------
+.control-input.aura-link-field {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+
+	.link-field {
+		flex: 1;
+		min-width: 0;
+
+		input.form-control {
+			padding-inline-start: 34px;
+		}
+	}
+
+	// the stock "open" arrow sits inside the input; ours lives beside it
+	.link-btn .btn-open {
+		display: none;
+	}
+}
+
+.aura-link-ico {
+	position: absolute;
+	inset-inline-start: 11px;
+	top: 50%;
+	z-index: 2;
+	transform: translateY(-50%);
+	line-height: 0;
+	pointer-events: none;
+
+	.icon {
+		--icon-stroke: var(--text-muted);
+	}
+}
+
+.aura-link-actions {
+	display: inline-flex;
+	flex: none;
+	gap: 6px;
+
+	button {
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		border: 1px solid var(--border-color);
+		border-radius: var(--border-radius);
+		background: var(--fg-color);
+		line-height: 0;
+		transition: background-color 0.12s ease, border-color 0.12s ease;
+
+		&[hidden] {
+			display: none;
+		}
+
+		.icon {
+			--icon-stroke: var(--aura-text);
+		}
+
+		&:hover {
+			border-color: var(--aura-primary);
+			background: var(--aura-soft);
+		}
+	}
+
+	.aura-link-add {
+		border-color: transparent;
+		background: var(--aura-soft);
+	}
+}
+
+// ---------- Hijri (js/aura_theme/hijri.js) ----------
+.aura-hijri-hint {
+	margin-top: 4px;
+	font-size: 12px;
+	color: var(--text-muted);
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+// never inside grids or filter boxes
+.grid-row .aura-hijri-hint,
+.standard-filter-section .aura-hijri-hint,
+.filter-box .aura-hijri-hint {
+	display: none;
+}
+
+.datepicker {
+	.aura-cal-seg {
+		display: flex;
+		gap: 4px;
+		margin: 10px 12px 0;
+		padding: 4px;
+		border-radius: var(--border-radius-full);
+		background: var(--control-bg);
+
+		button {
+			flex: 1;
+			height: 30px;
+			border: 0;
+			border-radius: var(--border-radius-full);
+			background: transparent;
+			font-size: 13px;
+			font-weight: 600;
+			color: var(--text-muted);
+
+			&[aria-selected="true"] {
+				background: var(--aura-strong);
+				color: var(--aura-on-primary);
+			}
+		}
+	}
+
+	&.aura-hijri-on {
+		.datepicker--nav,
+		.datepicker--content,
+		.datepicker--buttons {
+			display: none;
+		}
+	}
+
+	.aura-cal {
+		padding: 6px 12px 12px;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+}
+
+.aura-cal-nav {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-block: 6px 8px;
+
+	button {
+		min-width: 32px;
+		height: 32px;
+		border: 0;
+		border-radius: var(--border-radius);
+		background: transparent;
+		font-size: 18px;
+		line-height: 1;
+		color: var(--text-muted);
+
+		&:hover {
+			background: var(--aura-soft);
+			color: var(--aura-text);
+		}
+	}
+
+	.aura-cal-title {
+		flex: 1;
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--heading-color);
+	}
+}
+
+.aura-cal-dow,
+.aura-cal-days {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	text-align: center;
+}
+
+.aura-cal-dow span {
+	padding-block: 4px;
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: uppercase;
+	color: var(--text-muted);
+}
+
+.aura-cal-day {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-height: 40px;
+	margin: 1px;
+	padding: 2px 0;
+	border: 0;
+	border-radius: var(--border-radius);
+	background: transparent;
+	line-height: 1.15;
+	color: var(--text-color);
+
+	b {
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	i {
+		font-size: 10px;
+		font-style: normal;
+		color: var(--text-light);
+	}
+
+	&:hover {
+		background: var(--aura-soft);
+	}
+
+	&.today b {
+		color: var(--aura-text);
+		text-decoration: underline;
+	}
+
+	&.sel {
+		background: var(--aura-strong);
+		color: var(--aura-on-primary);
+
+		i {
+			color: inherit;
+			opacity: 0.85;
+		}
+	}
+}
+
+.aura-cal-months {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 4px;
+}
+
+.aura-cal-month {
+	height: 40px;
+	border: 0;
+	border-radius: var(--border-radius);
+	background: transparent;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--text-color);
+
+	&:hover {
+		background: var(--aura-soft);
+	}
+
+	&.on {
+		background: var(--aura-strong);
+		color: var(--aura-on-primary);
+	}
+}
+
+.aura-cal-today {
+	display: block;
+	width: 100%;
+	margin-top: 8px;
+	padding: 8px;
+	border: 0;
+	border-top: 1px solid var(--border-color);
+	background: transparent;
+	font-weight: 600;
+	color: var(--aura-text);
+}
+
+
+// Gregorian day cells carry their Hijri day underneath
+.datepicker--cell-day:has(.aura-hj) {
+	flex-direction: column;
+	gap: 1px;
+	height: 42px;
+	line-height: 1.1;
+
+	.aura-g {
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	.aura-hj {
+		font-size: 10px;
+		font-style: normal;
+		font-weight: 500;
+		opacity: 0.6;
+	}
+}

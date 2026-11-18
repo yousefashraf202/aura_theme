@@ -1,33 +1,90 @@
-### Aura Theme
+# Aura Theme
 
-Theme For Frappe and Erpnext
+A modern enterprise theme for **Frappe / ERPNext v15** by Gridify Systems.
+It restyles the desk, the sign-in page and the website/portal, adds a module-based
+sidebar, per-user and per-module dashboards, and ships a complete Arabic (RTL) translation.
 
-### Installation
+## Features
 
-You can install this app using the [bench](https://github.com/frappe/bench) CLI:
+**Desk**
+- Dark module rail plus a second sidebar of sections, collapsed by default and remembered per user. Clicking a module only changes the second sidebar, it never navigates.
+- No workspace pages: `/app` and `/app/home` show a personal dashboard (my ToDos, approvals, drafts, mentions, quick create, urgency-sorted list). `/app/<module>` shows an Overview with KPIs, trends and what needs attention.
+- Navbar with home chip, breadcrumbs, search, reminders (with browser notifications), language switch (English / Arabic) and a user menu.
+- Restyled list view (status tabs with live counts, avatars, sidebar card), report view, forms (summary strip, tabs, section cards, link fields with open / create buttons), dialogs, kanban, calendar, gantt and image views.
+- Optional Hijri (Umm al-Qura) dates on Date fields. Values are always stored as Gregorian.
+- Light / dark / auto and 14 colour presets, optionally chosen per user.
+- Phone and tablet layout, with the sidebar as a drawer.
+
+**Login and website**
+- Full-screen background (a built-in one, or your own) with a glass card, a time-of-day greeting and rotating motivational messages.
+- Shared fonts, colours and buttons on portal and website pages.
+
+**Arabic**
+- Over 1,900 translations ship in `aura_theme/translations/ar.csv`. No Excel / Data Import step is needed.
+- Theme Settings has a **Translations** menu: a coverage table, and a CSV of every name that still has no translation.
+
+## Installation
 
 ```bash
 cd $PATH_TO_YOUR_BENCH
-bench get-app $URL_OF_THIS_REPO --branch develop
-bench install-app aura_theme
+bench get-app https://github.com/yousefashraf202/aura_theme --branch main
+bench --site your-site install-app aura_theme
+bench build --app aura_theme
+bench --site your-site clear-cache
+bench restart
 ```
 
-### Contributing
+After a code update always run `bench build --app aura_theme`, `bench --site your-site clear-cache`
+and then `bench restart`. Frappe caches the asset list, so skipping `clear-cache` shows old styles.
 
-This app uses `pre-commit` for code formatting and linting. Please [install pre-commit](https://pre-commit.com/#installation) and enable it for this repository:
+## Configuration
+
+Open **Theme Settings** (`/app/theme-settings`):
+
+| Section | What you can set |
+|---|---|
+| Brand | Desk logo, dark-mode logo, favicon (browser tab icon) |
+| Colors | Colour preset or a custom gradient, per-user colour choice, live preview |
+| Typography | Font family |
+| Layout | Hide Help menu, Aura sidebar, record counts, per-module dashboards, Hijri dates |
+| Login Page | Background image, company name in the title, motivational messages |
+
+Notes:
+- Images used on the login page must be public. Saving the settings switches an uploaded private image to public.
+- The Arabic flag in the language menu follows the **Country** in System Settings (Egypt, otherwise Saudi Arabia).
+- Cairo, Tajawal and Readex Pro are not bundled; they show only if installed on the device.
+
+## Upgrading from "Aura Theme Settings"
+
+The settings DocType was renamed to **Theme Settings**. A migration patch
+(`patches/rename_theme_settings.py`) renames it and keeps every saved value, so `bench migrate` is enough.
+
+## Development
+
+```
+aura_theme/
+  api.py          sidebar record counts, per-user colour preset
+  boot.py         settings sent to the desk (frappe.boot.aura_theme)
+  colors.py       palette engine (contrast-checked presets)
+  dashboard.py    home dashboard data
+  menu.py         second-sidebar menu and module Overview data
+  website.py      login / website branding and splash logo
+  i18n.py         translation coverage and the missing-strings CSV
+  public/js/      desk bundle (shell, dashboard, navbar, reminders, hijri, screens ...)
+  public/scss/    desk and website styles
+  translations/   ar.csv
+```
+
+Styling rule of thumb: override Frappe's colour tokens first (`html[data-theme]`), add component rules only
+where tokens cannot reach, and avoid `!important`.
+
+Install `pre-commit` for formatting and linting (ruff, eslint, prettier):
 
 ```bash
 cd apps/aura_theme
 pre-commit install
 ```
 
-Pre-commit is configured to use the following tools for checking and formatting your code:
+## License
 
-- ruff
-- eslint
-- prettier
-- pyupgrade
-
-### License
-
-mit
+MIT

@@ -1,0 +1,344 @@
+// List view (and the shared page chrome around it)
+
+// ---------- page head ----------
+.page-head .title-text {
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+.page-head .page-actions .btn {
+	height: 32px;
+}
+
+// ---------- filter bar ----------
+.standard-filter-section .form-group {
+	margin-bottom: 8px;
+}
+
+.filter-section .filter-selector .btn,
+.filter-section .sort-selector .btn,
+.sort-selector .btn {
+	height: 32px;
+}
+
+// applied-filter count badge on the Filter button
+.filter-selector .filter-label {
+	font-weight: 600;
+	color: var(--aura-text);
+}
+
+// ---------- list table ----------
+.frappe-list .result,
+.layout-main-section {
+	border-radius: var(--border-radius-md);
+}
+
+.list-row-head {
+	background: var(--aura-gradient);
+	color: var(--aura-on-primary);
+	font-size: 11.5px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	border: 0;
+	border-radius: var(--border-radius-md);
+	box-shadow: var(--shadow-aura-sm);
+
+	// children carry their own muted colours; make them follow the bar
+	.list-row-col,
+	.list-row-col *,
+	.list-count,
+	.level-item,
+	.list-header-subject,
+	.list-header-meta,
+	.sort-selector,
+	a {
+		color: inherit;
+	}
+
+	.icon {
+		--icon-stroke: var(--aura-on-primary);
+	}
+
+	input[type="checkbox"] {
+		border-color: rgba(255, 255, 255, 0.85);
+		background-color: rgba(255, 255, 255, 0.18);
+
+		&:checked {
+			border-color: #fff;
+			background-color: #fff;
+		}
+	}
+}
+
+.list-row {
+	padding-block: 12px;
+	transition: background-color 0.12s ease;
+}
+
+.list-row-container {
+	border-bottom: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
+
+	&:last-child {
+		border-bottom: 0;
+	}
+}
+
+.list-row-container:hover .list-row,
+.list-row:hover:not(.list-row-head) {
+	background-color: var(--aura-soft);
+}
+
+.list-row .level-item.bold,
+.list-row .list-subject a,
+.list-row .list-subject .level-item a {
+	font-weight: 600;
+	color: var(--text-color);
+
+	&:hover {
+		color: var(--aura-text);
+	}
+}
+
+.list-row:not(.list-row-head) .list-count {
+	font-weight: 600;
+	color: var(--text-muted);
+}
+
+// ---------- status pills ----------
+.indicator-pill,
+.indicator-pill-right {
+	height: 22px;
+	padding: 0 10px;
+	border-radius: var(--border-radius-full);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 22px;
+}
+
+// ---------- list + report sidebar: one tidy card ----------
+.layout-side-section:has(.filter-section) {
+	align-self: flex-start;
+	padding: 6px 16px 14px;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-lg);
+	background: var(--card-bg);
+	box-shadow: var(--card-shadow);
+
+	.sidebar-section {
+		padding: 12px 0;
+		border-bottom: 1px dashed var(--border-color);
+
+		&:last-child {
+			border-bottom: 0;
+		}
+	}
+
+	.sidebar-label {
+		margin-bottom: 8px;
+		font-size: 11.5px;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--text-muted);
+	}
+
+	// each "Assigned To / Created By / Tags" selector is a full-width select-style button
+	.list-link .btn.list-sidebar-button,
+	.list-sidebar-button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+		height: 36px;
+		margin-bottom: 8px;
+		padding: 0 12px;
+		border: 1px solid var(--border-color);
+		border-radius: var(--border-radius);
+		background: var(--fg-color);
+		font-weight: 500;
+		color: var(--text-color);
+
+		.icon {
+			--icon-stroke: var(--text-muted);
+		}
+
+		&:hover,
+		&[aria-expanded="true"] {
+			border-color: var(--aura-primary);
+			background: var(--aura-soft);
+			color: var(--aura-text);
+		}
+	}
+
+	// text actions: Edit Filters, Show Tags, view actions
+	.sidebar-action a {
+		display: inline-block;
+		padding: 2px 0;
+		font-size: 12.5px;
+		font-weight: 600;
+		color: var(--aura-text);
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+
+	// dropdown contents (group-by values with counts, tags)
+	.dropdown-menu {
+		min-width: 100%;
+		max-height: 340px;
+		padding: 6px;
+		overflow-y: auto;
+
+		.dropdown-item,
+		.group-by-item,
+		.list-stats-dropdown a {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			border-radius: var(--border-radius-sm);
+		}
+
+		.group-by-count,
+		.badge {
+			border-radius: var(--border-radius-full);
+			background: var(--aura-soft);
+			font-weight: 600;
+			color: var(--aura-text);
+		}
+
+		.dropdown-search {
+			padding: 2px 2px 6px;
+		}
+	}
+
+	// saved filters
+	.save-filter-section {
+		.list-filters {
+			padding-top: 2px;
+		}
+
+		.form-control,
+		input {
+			height: 34px;
+		}
+	}
+}
+
+// ---------- pagination ----------
+.list-paging-area {
+	border-top: 1px solid var(--border-color);
+
+	.btn-paging {
+		border-radius: var(--border-radius);
+		font-weight: 600;
+
+		&.btn-info {
+			border-color: transparent;
+			background: var(--aura-gradient);
+			color: var(--aura-on-primary);
+		}
+	}
+}
+
+// ---------- empty state ----------
+.no-result {
+	padding-block: 56px;
+	color: var(--text-muted);
+}
+
+// ---------- status tabs (js/aura_theme/screens.js) ----------
+.aura-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 4px 0 12px;
+
+	&:empty {
+		display: none;
+	}
+}
+
+.aura-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 34px;
+	padding: 0 8px 0 12px;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-full);
+	background: var(--card-bg);
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--text-color);
+	transition: background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+
+	b {
+		min-width: 24px;
+		padding: 1px 7px;
+		border-radius: var(--border-radius-full);
+		background: var(--control-bg);
+		font-size: 11.5px;
+		text-align: center;
+		color: var(--text-muted);
+	}
+
+	.aura-tab-dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+	}
+
+	&:hover {
+		border-color: color-mix(in srgb, var(--aura-primary) 50%, var(--border-color));
+		background: var(--aura-soft);
+	}
+
+	&.on {
+		border-color: var(--aura-strong);
+		background: var(--aura-strong);
+		color: #fff;
+		box-shadow: 0 2px 8px color-mix(in srgb, var(--aura-primary) 40%, transparent);
+
+		b {
+			background: rgba(255, 255, 255, 0.25);
+			color: #fff;
+		}
+	}
+}
+
+// ---------- row avatars (js/aura_theme/screens.js) ----------
+.aura-av {
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	margin-inline-end: 10px;
+	border-radius: 9px;
+	background: color-mix(in srgb, var(--av, var(--aura-primary)) 15%, transparent);
+	font-size: 11.5px;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: 0;
+	color: var(--av, var(--aura-text));
+	overflow: hidden;
+	user-select: none;
+
+	img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+}
+
+// Frappe colours the header's children (grey, 2:1 on the gradient); win on specificity, not !important
+html[data-theme] .list-row-head,
+html[data-theme] .list-row-head * {
+	color: var(--aura-on-primary);
+}
+html[data-theme] .list-row-head .icon {
+	--icon-stroke: var(--aura-on-primary);
+}

@@ -1,0 +1,341 @@
+// Aura Theme - website, portal and login. Tokens come from website.py (head_html).
+:root {
+	--aura-primary: #0388f7;
+	--aura-primary-end: #009eff;
+	--aura-strong: #0377d9;
+	--aura-hover: #0269bf;
+	--aura-soft: rgba(3, 136, 247, 0.1);
+	--aura-ring: rgba(3, 136, 247, 0.28);
+	--aura-on-primary: #fff;
+	--aura-font: "Inter", "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+	font-family: var(--aura-font);
+	-webkit-font-smoothing: antialiased;
+}
+
+// ---------- shared: links, buttons, inputs ----------
+a { color: var(--aura-strong); }
+a:hover { color: var(--aura-hover); }
+
+.btn-primary,
+.btn-primary:not(:disabled):not(.disabled):active {
+	background: linear-gradient(135deg, var(--aura-primary), var(--aura-primary-end));
+	border-color: transparent;
+	color: var(--aura-on-primary);
+	border-radius: 10px;
+	font-weight: 600;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+
+	&:hover, &:focus {
+		background: linear-gradient(135deg, var(--aura-hover), var(--aura-primary));
+		color: var(--aura-on-primary);
+	}
+}
+
+.btn-default, .btn-secondary {
+	border-radius: 10px;
+	border: 1.5px solid var(--border-color, #e5e7eb);
+	background: #fff;
+	font-weight: 500;
+}
+
+.form-control {
+	border-radius: 10px;
+	border: 1.5px solid var(--border-color, #e5e7eb);
+	background: #fff;
+
+	&:focus {
+		border-color: var(--aura-primary);
+		box-shadow: 0 0 0 3px var(--aura-ring);
+		background: #fff;
+	}
+}
+
+// ---------- website navbar / footer / portal ----------
+.navbar.navbar-light {
+	border-bottom: 1px solid var(--border-color, #e5e7eb);
+	box-shadow: none;
+	.nav-link { font-weight: 500; border-radius: 8px; &:hover { background: var(--aura-soft); color: var(--aura-strong); } }
+}
+.web-footer { border-top: 1px solid var(--border-color, #e5e7eb); }
+.sidebar-item a.active, .sidebar-item.active a { color: var(--aura-strong); font-weight: 600; }
+.web-form-container, .list-item-container, .page-card, .portal-section { border-radius: 14px; }
+.page-header h1, .page-header h3 { letter-spacing: -0.01em; font-weight: 700; }
+.list-item-container:hover { background: var(--aura-soft); }
+
+// ---------- login: full-screen picture + glass card ----------
+body[data-path="login"] {
+	min-height: 100vh;
+	background: #0b2a5b var(--aura-login-bg) center / cover no-repeat fixed;
+
+	.web-footer, .navbar, .page-breadcrumbs, .page-header-wrapper { display: none; }
+	main, .container { max-width: none; padding: 0; margin: 0; }
+	.page_content { padding: 0; }
+
+	// the card: form on one side, motivation on the other
+	.page-content-wrapper {
+		display: grid;
+		grid-template-columns: minmax(340px, 1fr) minmax(340px, 1fr);
+		width: min(960px, calc(100% - 32px));
+		min-height: 0;
+		margin: clamp(16px, 6vh, 64px) auto;
+		border-radius: 26px;
+		overflow: hidden;
+		background: rgba(255, 255, 255, 0.9);
+		-webkit-backdrop-filter: blur(18px);
+		backdrop-filter: blur(18px);
+		box-shadow: 0 30px 80px rgba(2, 10, 30, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.35);
+	}
+	.page-content-wrapper > main {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 48px 44px;
+		grid-column: 1;
+		grid-row: 1;
+	}
+	.aura-login-panel { grid-column: 2; grid-row: 1; }
+
+	.for-login, .for-forgot, .for-login-with-email-link, .for-signup, .for-email-login {
+		width: 100%;
+		max-width: 360px;
+
+		.page-card {
+			padding: 0;
+			border: 0;
+			background: transparent;
+			box-shadow: none;
+			max-width: none;
+			form { max-width: none; }
+		}
+
+		.page-card-head {
+			text-align: start;
+			margin-bottom: 26px;
+			.app-logo { display: none; }
+			h4 { font-size: 25px; font-weight: 800; letter-spacing: -0.02em; margin: 0; color: #0f172a; }
+		}
+
+		.page-card-body {
+			input[type="text"], input[type="email"], input[type="password"] {
+				height: 48px;
+				border: 1.5px solid #dbe3ee;
+				background: rgba(255, 255, 255, 0.95);
+				border-radius: 12px;
+				margin-bottom: 0;
+				padding-inline: 42px 14px;
+				&:focus { border-color: var(--aura-primary); box-shadow: 0 0 0 3px var(--aura-ring); }
+			}
+			.form-group { margin-bottom: 14px; }
+			.forgot-password-message a { font-size: 13px; font-weight: 600; color: var(--aura-strong); }
+			.toggle-password { color: var(--aura-strong) !important; font-weight: 600; }
+			.login-divider { margin: 18px 0 14px; }
+		}
+
+		.btn-login { height: 48px; font-size: 15px; border-radius: 12px; box-shadow: 0 8px 20px -8px var(--aura-primary); }
+		.btn-login-option { height: 46px; display: flex; align-items: center; justify-content: center; }
+	}
+	.sign-up-message { margin-top: 22px; font-size: 13.5px; }
+}
+
+.aura-login-panel {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	padding: 40px 44px;
+	color: #fff;
+	overflow: hidden;
+	background:
+		radial-gradient(420px 300px at 100% 0%, rgba(255, 255, 255, 0.22), transparent 65%),
+		linear-gradient(160deg, color-mix(in srgb, var(--aura-strong) 88%, #000), color-mix(in srgb, var(--aura-primary-end) 80%, #001));
+
+	&::before {
+		content: "";
+		position: absolute;
+		inset: auto -20% -30% auto;
+		width: 360px;
+		height: 360px;
+		border-radius: 50%;
+		background: rgba(255, 255, 255, 0.09);
+	}
+	> * { position: relative; }
+
+	.aura-lp-top { display: flex; align-items: center; gap: 12px; }
+	.aura-lp-tile { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 13px; background: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2); img { max-width: 30px; max-height: 30px; object-fit: contain; } }
+	.aura-lp-name { font-size: 19px; font-weight: 700; }
+	.aura-lp-body { padding: 28px 0; }
+	.aura-lp-date { display: inline-block; font-size: 12.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.8; margin-bottom: 10px; }
+	h2 { font-size: 34px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 18px; color: #fff; }
+	.aura-lp-quotes { position: relative; min-height: 96px; }
+	.aura-lp-quotes p {
+		position: absolute;
+		inset: 0 0 auto 0;
+		margin: 0;
+		font-size: 18px;
+		line-height: 1.55;
+		font-weight: 500;
+		opacity: 0;
+		transform: translateY(8px);
+		transition: opacity 0.5s ease, transform 0.5s ease;
+		pointer-events: none;
+		&.on { opacity: 0.96; transform: none; }
+	}
+	.aura-lp-dots { display: flex; gap: 6px; i { width: 7px; height: 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.4); cursor: pointer; transition: width 0.25s, background 0.25s; &.on { width: 22px; background: #fff; } } }
+}
+
+@media (max-width: 767px) {
+	body[data-path="login"] {
+		.page-content-wrapper {
+			grid-template-columns: 1fr;
+			width: calc(100% - 24px);
+			margin: 12px auto;
+			border-radius: 22px;
+		}
+		.page-content-wrapper > main { grid-row: 2; padding: 28px 22px 32px; }
+		.aura-login-panel { grid-column: 1; grid-row: 1; padding: 22px 22px 18px; }
+		.aura-lp-body { padding: 14px 0 4px; }
+		.aura-login-panel h2 { font-size: 24px; margin-bottom: 8px; }
+		.aura-lp-quotes { min-height: 70px; p { font-size: 15px; } }
+		.aura-login-panel::before { display: none; }
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.aura-login-panel .aura-lp-quotes p { transition: none; }
+}
+
+// ---------- login: refinements ----------
+body[data-path="login"] {
+	background:
+		linear-gradient(180deg, rgba(3, 9, 28, 0.25), rgba(3, 9, 28, 0.55)),
+		#050e24 var(--aura-login-bg) center / cover no-repeat fixed;
+
+	.page-content-wrapper {
+		background: rgba(255, 255, 255, 0.94);
+		box-shadow: 0 40px 100px -20px rgba(2, 8, 28, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+		animation: aura-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	}
+
+	.aura-sub { margin: 8px 0 0; font-size: 14px; color: #64748b; line-height: 1.5; }
+	.page-card-head { margin-bottom: 28px; padding-bottom: 22px; border-bottom: 1px solid #eef2f7; }
+
+	.page-card-body {
+		.form-group { position: relative; }
+		.field-icon { color: #94a3b8; inset-inline-start: 15px; }
+		input:focus ~ .field-icon, .email-field:focus-within .field-icon, .password-field:focus-within .field-icon { color: var(--aura-strong); }
+		input::placeholder { color: #a3aec0; }
+	}
+
+	.btn-login {
+		transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+		&:hover { transform: translateY(-1px); box-shadow: 0 14px 26px -10px var(--aura-primary); filter: brightness(1.05); }
+		&:active { transform: none; }
+	}
+	.btn-login-option { background: #fff; border: 1.5px solid #dbe3ee; font-weight: 600; &:hover { border-color: var(--aura-primary); background: var(--aura-soft); } }
+	.sign-up-message { color: #64748b; a { font-weight: 700; } }
+}
+
+.aura-login-panel {
+	background:
+		radial-gradient(480px 340px at 100% 0%, rgba(255, 255, 255, 0.24), transparent 65%),
+		radial-gradient(360px 300px at 0% 100%, rgba(0, 0, 0, 0.22), transparent 70%),
+		linear-gradient(160deg, color-mix(in srgb, var(--aura-strong) 90%, #000), color-mix(in srgb, var(--aura-primary-end) 78%, #001));
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px);
+		background-size: 22px 22px;
+		mask-image: linear-gradient(200deg, #000, transparent 55%);
+		-webkit-mask-image: linear-gradient(200deg, #000, transparent 55%);
+		pointer-events: none;
+	}
+	.aura-lp-tile { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28), 0 0 0 4px rgba(255, 255, 255, 0.18); }
+	.aura-lp-date { padding: 5px 12px; border-radius: 99px; background: rgba(255, 255, 255, 0.16); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 1; }
+	h2 { font-size: 38px; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.18); }
+	.aura-lp-quotes p {
+		padding-inline-start: 18px;
+		border-inline-start: 3px solid rgba(255, 255, 255, 0.55);
+		font-size: 19px;
+	}
+	.aura-lp-quotes { min-height: 110px; }
+}
+
+@keyframes aura-rise {
+	from { opacity: 0; transform: translateY(16px) scale(0.985); }
+	to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+	body[data-path="login"] .page-content-wrapper { animation: none; }
+}
+@media (max-width: 767px) {
+	body[data-path="login"] .aura-login-panel h2 { font-size: 24px; }
+	body[data-path="login"] .page-card-head { margin-bottom: 20px; padding-bottom: 16px; }
+}
+
+// ---------- login: field icons centred, "Show" no longer over the lock ----------
+body[data-path="login"] .page-card .page-card-body {
+	.email-field, .password-field { position: relative; input.form-control { height: 48px; } }
+	.field-icon {
+		top: 50%;
+		bottom: auto;
+		transform: translateY(-50%);
+		inset-inline-start: 15px;
+		inset-inline-end: auto;
+		margin: 0;
+	}
+	.password-field input { padding-inline-end: 64px; }
+	.toggle-password {
+		top: 50%;
+		transform: translateY(-50%);
+		inset-inline-end: 16px;
+		inset-inline-start: auto;
+		font-size: 12.5px;
+		line-height: 1;
+		cursor: pointer;
+		user-select: none;
+	}
+}
+
+// ---------- login: dashboard preview in the panel ----------
+.aura-lp-dash {
+	margin: 26px 0 0;
+	padding: 14px 16px 12px;
+	border-radius: 16px;
+	background: rgba(255, 255, 255, 0.13);
+	border: 1px solid rgba(255, 255, 255, 0.28);
+	-webkit-backdrop-filter: blur(10px);
+	backdrop-filter: blur(10px);
+	box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.4);
+
+	.aura-d-bar { display: flex; gap: 5px; margin-bottom: 12px; b { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.45); } }
+	.aura-d-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+	.aura-d-kpis div { padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.14); }
+	.aura-d-kpis span { display: block; font-size: 11px; font-weight: 600; opacity: 0.9; margin-bottom: 8px; }
+	.aura-d-kpis i { display: block; height: 6px; width: var(--w); border-radius: 9px; background: linear-gradient(90deg, #fff, rgba(255, 255, 255, 0.5)); transform-origin: left; animation: aura-grow 1.1s 0.3s ease both; }
+	.aura-d-chart {
+		position: relative;
+		display: flex;
+		align-items: flex-end;
+		gap: 8px;
+		height: 74px;
+		padding-bottom: 2px;
+		i { flex: 1; height: var(--h); border-radius: 5px 5px 2px 2px; background: rgba(255, 255, 255, 0.4); transform-origin: bottom; animation: aura-up 0.9s var(--d) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+		svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+		path { fill: none; stroke: #fff; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linecap: round; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3)); stroke-dasharray: 200; animation: aura-draw 1.6s 0.4s ease both; }
+	}
+	small { display: block; margin-top: 10px; font-size: 11.5px; opacity: 0.8; }
+}
+[dir="rtl"] .aura-lp-dash .aura-d-kpis i { transform-origin: right; }
+@keyframes aura-up { from { transform: scaleY(0); } }
+@keyframes aura-grow { from { transform: scaleX(0); } }
+@keyframes aura-draw { from { stroke-dashoffset: 200; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .aura-lp-dash * { animation: none !important; } }
+@media (max-width: 767px) { .aura-lp-dash { display: none; } }
+
+// title keeps its natural reading order when Arabic and Latin words are mixed
+.aura-login .page-card-head h4, .aura-login .aura-sub { unicode-bidi: plaintext; text-align: start; }
