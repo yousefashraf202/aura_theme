@@ -339,3 +339,16 @@ body[data-path="login"] .page-card .page-card-body {
 
 // title keeps its natural reading order when Arabic and Latin words are mixed
 .aura-login .page-card-head h4, .aura-login .aura-sub { unicode-bidi: plaintext; text-align: start; }
+
+// the "Show" password toggle is centred inside its field (selector as strong as Frappe's own)
+body[data-path="login"] .for-login .page-card .page-card-body .password-field .toggle-password,
+body[data-path="login"] .page-card .page-card-body .password-field .toggle-password {
+	top: 50%;
+	bottom: auto;
+	transform: translateY(-50%);
+	inset-inline-end: 16px;
+	inset-inline-start: auto;
+	left: auto;
+	right: auto;
+	line-height: 1;
+}

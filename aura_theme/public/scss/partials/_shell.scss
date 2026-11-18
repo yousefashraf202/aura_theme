@@ -235,12 +235,14 @@ body.aura-shell-on {
 // Two lines before truncating: "Manufacturing", "Financial Reports" read in full
 .aura-rail-label {
 	max-width: 100%;
-	font-size: 10.5px;
+	font-size: 10px;
 	line-height: 1.15;
 	font-weight: 500;
 	text-align: center;
 	overflow: hidden;
-	overflow-wrap: anywhere;
+	overflow-wrap: normal;
+	word-break: normal;
+	hyphens: none;
 	display: -webkit-box;
 	-webkit-line-clamp: 2;
 	-webkit-box-orient: vertical;
@@ -729,6 +731,8 @@ body.aura-expanded {
 		.aura-shell {
 			z-index: 1040;
 			transform: translateX(-100%);
+			visibility: hidden; // a closed drawer must not leave a strip of the rail on screen
+			transition: transform 0.22s ease, visibility 0s linear 0.22s;
 			box-shadow: var(--shadow-aura-lg);
 		}
 
@@ -742,14 +746,40 @@ body.aura-expanded {
 
 		&.aura-drawer-open .aura-shell {
 			transform: none;
+			visibility: visible;
+			transition: transform 0.22s ease, visibility 0s;
 		}
 	}
+}
 
-	[dir="rtl"] body.aura-shell-on .aura-shell {
-		transform: translateX(100%);
-	}
+// the [hidden] attribute must win over the display set on rows and groups (sidebar filter)
+.aura-shell [hidden] {
+	display: none !important;
+}
 
-	[dir="rtl"] body.aura-shell-on.aura-drawer-open .aura-shell {
-		transform: none;
+// the navbar stays on screen on long pages: fixed beside the shell, with a placeholder in the flow
+body.aura-shell-on {
+	header {
+		height: var(--navbar-height);
 	}
+	header .navbar {
+		position: fixed;
+		top: 0;
+		inset-inline-start: var(--aura-shell-w);
+		inset-inline-end: 0;
+		width: auto;
+		max-width: none;
+		z-index: 1030;
+		transition: inset-inline-start 0.2s ease;
+	}
+	@media (max-width: 991.98px) {
+		header .navbar {
+			inset-inline-start: 0;
+		}
+	}
+}
+
+// collapse arrow points inward when the rail is expanded
+body.aura-expanded .aura-rail-toggle .icon {
+	transform: scaleX(-1);
 }

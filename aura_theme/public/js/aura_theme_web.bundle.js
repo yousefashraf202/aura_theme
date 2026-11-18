@@ -44,6 +44,7 @@
 				<div class="aura-lp-dots">${list.map((_, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>
 			</div>`;
 		wrap.appendChild(el);
+		if (brand.title) document.title = brand.title;
 		if (brand.title) document.querySelectorAll(".for-login .page-card-head h4").forEach((h) => {
 			h.textContent = brand.title;
 			if (brand.subtitle) h.insertAdjacentHTML("afterend", `<p class="aura-sub">${esc(brand.subtitle)}</p>`);

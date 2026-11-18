@@ -71,7 +71,7 @@ def download_missing(lang: str = "ar"):
 		for v in values:
 			if v not in seen:
 				seen.add(v)
-				w.writerow([v, ""])
+				w.writerow([("'" + v) if v[:1] in "=+-@" else v, ""])  # no spreadsheet formulas
 	frappe.response["filename"] = f"missing_{lang}.csv"
 	frappe.response["filecontent"] = buf.getvalue()
 	frappe.response["type"] = "download"

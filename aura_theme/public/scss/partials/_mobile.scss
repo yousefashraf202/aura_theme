@@ -10,6 +10,18 @@
 	.navbar {
 		padding-inline: 10px;
 		gap: 6px;
+		flex-wrap: nowrap;
+
+		.navbar-collapse {
+			display: flex;
+			flex: 1 1 auto;
+			min-width: 0;
+			align-items: center;
+		}
+		.navbar-nav { margin-inline-start: auto; flex: none; }
+		.search-bar { flex: 1 1 0; min-width: 0; }
+		.btn-reset, .nav-link { width: 34px; min-width: 34px; height: 34px; }
+		.aura-rem .nav-link { width: auto; padding-inline: 6px; }
 
 		#navbar-breadcrumbs { display: none; }
 		.search-bar { flex: 1 1 auto; max-width: none; min-width: 0; }
@@ -41,14 +53,17 @@
 
 	// 16px stops iOS from zooming into fields; taller targets for thumbs
 	html[data-theme] {
-		.form-control, input.input-with-feedback, select.form-control, textarea.form-control {
+		.form-control, input.input-with-feedback:not([type="checkbox"]):not([type="radio"]), select.form-control, textarea.form-control {
 			font-size: 16px;
 			min-height: 44px;
 		}
+		input[type="checkbox"], input[type="radio"] { min-height: 0; height: var(--checkbox-size, 16px); }
 		.btn { min-height: 40px; }
 	}
 
-	.page-head { padding-inline: 12px; }
+	.page-head { padding-inline: 12px; position: static; }
+	.page-head .page-actions, .page-head .standard-actions { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+	.page-head .title-area { max-width: 100%; }
 	.page-title .title-text { font-size: 17px; max-width: 58vw; }
 	.layout-main-section { padding-inline: 0; }
 

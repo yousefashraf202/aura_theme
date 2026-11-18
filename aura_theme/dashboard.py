@@ -44,6 +44,16 @@ def get_dashboard() -> dict:
 	if user == "Guest":
 		frappe.throw(_("Please sign in."), frappe.PermissionError)
 
+	cache_key = f"aura_dash:{user}"
+	cached = frappe.cache.get_value(cache_key)
+	if cached:
+		return cached
+	out = _build_dashboard(user)
+	frappe.cache.set_value(cache_key, out, expires_in_sec=45)  # short: it is a live to-do list
+	return out
+
+
+def _build_dashboard(user) -> dict:
 	today = getdate(nowdate())
 	todos = _todos(user, today)
 	approvals = _approvals()
@@ -479,8 +489,9 @@ def _step(s):
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def dismiss_getting_started() -> None:
 	if frappe.session.user == "Guest":
 		return
 	frappe.defaults.set_user_default(GS_KEY, "1")
+	frappe.cache.delete_value(f"aura_dash:{frappe.session.user}")

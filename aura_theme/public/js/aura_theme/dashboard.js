@@ -182,7 +182,7 @@ aura_theme.Dashboards = class Dashboards {
 				</div>
 				<div class="aura-kpi-num">${num(count)}</div>
 				${body}
-				${link ? `<a class="aura-kpi-link" href="${esc(link)}">${__("Open list")} →</a>` : ""}
+				${link ? `<a class="aura-kpi-link" href="${esc(link)}">${__("Open list")} <span class="aura-arrow">→</span></a>` : ""}
 			</article>`;
 		const todoShare = c.todos.count ? Math.round((100 * c.todos.overdue) / c.todos.count) : 0;
 		return [
@@ -295,19 +295,47 @@ aura_theme.Dashboards = class Dashboards {
 		return `<li><span class="aura-step-static">${body}</span></li>`;
 	}
 
+	// Charts are drawn only once their box has a width (frappe-charts truncates every axis
+	// label to "..." when it measures 0) and are unbound again before the next render, so a
+	// window resize never calls into DOM that has been replaced.
+	chart(el, cfg, tries = 0) {
+		if (!el) return;
+		if (el.clientWidth < 40 && tries < 30) return setTimeout(() => this.chart(el, cfg, tries + 1), 100);
+		if (!document.body.contains(el)) return;
+		try {
+			const c = new frappe.Chart(el, cfg);
+			(this._charts = this._charts || []).push(c);
+			return c;
+		} catch (e) {
+			console.warn("[aura_theme] chart skipped", e);
+		}
+	}
+
+	destroy_charts() {
+		(this._charts || []).forEach((c) => {
+			try {
+				c.unbindWindowEvents && c.unbindWindowEvents();
+			} catch (e) {
+				/* already gone */
+			}
+		});
+		this._charts = [];
+	}
+
 	draw_home_charts(d) {
+		this.destroy_charts();
 		if (!frappe.Chart) return;
 		const colors = palette();
 		const donut = this.$el.find('[data-chart="donut"]')[0];
 		if (donut && d.pending_by_type.length) {
-			new frappe.Chart(donut, {
+			this.chart(donut, {
 				type: "donut", height: 200, colors,
 				data: { labels: d.pending_by_type.map((p) => p.label), datasets: [{ values: d.pending_by_type.map((p) => p.value) }] },
 			});
 		}
 		const week = this.$el.find('[data-chart="week"]')[0];
 		if (week) {
-			new frappe.Chart(week, {
+			this.chart(week, {
 				type: "bar", height: 200, colors: [colors[0]],
 				data: { labels: d.due_week.labels, datasets: [{ values: d.due_week.values }] },
 				barOptions: { spaceRatio: 0.4 },
@@ -326,7 +354,7 @@ aura_theme.Dashboards = class Dashboards {
 			frappe
 				.xcall("frappe.desk.doctype.dashboard_chart.dashboard_chart.get", { chart_name: name })
 				.then((r) => {
-					new frappe.Chart(el, {
+					this.chart(el, {
 						type: ["bar", "line", "pie", "percentage", "donut"].includes(el.dataset.type) ? el.dataset.type : "bar",
 						height: 220,
 						colors: el.dataset.color ? [el.dataset.color] : colors,
@@ -453,10 +481,11 @@ aura_theme.Dashboards = class Dashboards {
 		`);
 
 		if (frappe.Chart) {
+			this.destroy_charts();
 			const colors = palette();
 			const trend = this.$el.find("[data-trend]")[0];
 			if (trend && d.trend) {
-				new frappe.Chart(trend, {
+				this.chart(trend, {
 					type: "line", height: 240, colors,
 					data: { labels: d.trend.labels, datasets: d.trend.datasets.map((x) => ({ name: x.name, values: x.values })) },
 					lineOptions: { regionFill: 1, hideDots: 1, spline: 1 },
@@ -465,7 +494,7 @@ aura_theme.Dashboards = class Dashboards {
 			}
 			const vbm = this.$el.find("[data-vbm]")[0];
 			if (vbm && d.value_by_month) {
-				new frappe.Chart(vbm, {
+				this.chart(vbm, {
 					type: "bar", height: 240, colors: [colors[0]],
 					data: { labels: d.value_by_month.labels, datasets: [{ values: d.value_by_month.values }] },
 					barOptions: { spaceRatio: 0.45 },
@@ -473,7 +502,7 @@ aura_theme.Dashboards = class Dashboards {
 			}
 			(d.status_charts || []).forEach((c, i) => {
 				const el = this.$el.find(`[data-schart="${i}"]`)[0];
-				if (el) new frappe.Chart(el, { type: "donut", height: 240, colors: c.colors, data: { labels: c.labels, datasets: [{ values: c.values }] } });
+				if (el) this.chart(el, { type: "donut", height: 240, colors: c.colors, data: { labels: c.labels, datasets: [{ values: c.values }] } });
 			});
 			this.draw_standard_charts();
 		}

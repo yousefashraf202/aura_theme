@@ -150,3 +150,29 @@
 	body.aura-shell-on .main-section { margin: 0; }
 	body { background: #fff; }
 }
+
+// form sidebar: likes / comments / follow no longer run into each other
+.form-sidebar .form-sidebar-stats {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 10px;
+}
+
+// calendar: prev / title / next sit on one row
+.fc .fc-toolbar .fc-left, .fc .fc-toolbar .fc-toolbar-chunk {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+// dark mode: chart legends and calendar chips stay readable
+html[data-theme="dark"] {
+	.chart-legend text, .chart-legend .legend-dataset-text, .chart-legend .legend-dataset-value, .chart-legend .legend-dataset-unit { fill: var(--text-color); }
+	.chart-legend .legend-dataset-value, .chart-legend .legend-dataset-unit { fill: var(--text-muted); }
+	.fc .fc-event { background: color-mix(in srgb, var(--aura-primary) 30%, var(--fg-color)); color: var(--text-color); }
+	.fc .fc-sun, .fc .fc-sat { background: var(--fg-color); }
+}
+
+// arrows written as text or icons follow the reading direction
+[dir="rtl"] .aura-arrow, [dir="rtl"] .aura-link-open .icon, [dir="rtl"] .aura-kpi-link + .icon { display: inline-block; transform: scaleX(-1); }

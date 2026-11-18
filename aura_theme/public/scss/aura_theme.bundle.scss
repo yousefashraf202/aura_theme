@@ -1,6 +1,7 @@
 // Aura Theme - desk bundle.
 // Rule of thumb: override Frappe tokens first, add component rules only where
 // tokens cannot reach. Keep !important out of this codebase.
+@import "partials/fonts";
 @import "partials/base";
 @import "partials/navbar";
 @import "partials/buttons";

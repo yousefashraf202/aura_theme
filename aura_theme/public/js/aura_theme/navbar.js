@@ -38,6 +38,9 @@ aura_theme.navbar = {
 		if (!$bar.length || $bar.find(".aura-kbd").length) return;
 		// the hint lives in the badge, so the placeholder does not repeat the shortcut
 		$("#navbar-search").attr("placeholder", __("Search or type a command"));
+		$("#navbar-search").on("keydown", (e) => {
+			if (e.key === "Escape") e.currentTarget.value = ""; // never leave the old query behind
+		});
 		$bar.append(`<kbd class="aura-kbd" aria-hidden="true">${this.mac() ? "⌘ G" : "Ctrl G"}</kbd>`);
 
 		// Ctrl/Cmd+K also opens search (Ctrl+G stays as Frappe's own shortcut). Not inside editors.
@@ -131,6 +134,14 @@ aura_theme.navbar = {
 		if ($out.length) $tour.insertBefore($out);
 		else $menu.append($tour);
 		$tour.on("click", () => aura_theme.tour && aura_theme.tour.start());
+
+		// "Log out" stays the last entry even when other apps add their own items later
+		const keep_last = () => {
+			const out = $menu.find(".aura-logout").get(0);
+			if (out && out.parentNode && out !== out.parentNode.lastElementChild) out.parentNode.appendChild(out);
+		};
+		keep_last();
+		new MutationObserver(keep_last).observe($menu[0], { childList: true });
 	},
 };
 

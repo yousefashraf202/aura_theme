@@ -97,7 +97,7 @@ aura_theme.Shell = class Shell {
 
 		// mobile menu button, placed first in the navbar
 		$(`<button type="button" class="btn aura-shell-toggle" aria-label="${__("Open menu")}">
-				${frappe.utils.icon("icon-menu", "md")}
+				${frappe.utils.icon("menu", "md")}
 			</button>`).prependTo(".navbar > .container");
 
 		document.body.classList.add("aura-shell-on");
@@ -434,7 +434,10 @@ aura_theme.Shell = class Shell {
 
 	// ---------- events ----------
 	bind() {
-		frappe.router.on("change", () => this.sync());
+		frappe.router.on("change", () => {
+			this.close_drawer(); // phone: the drawer closes once you have picked a page
+			this.sync();
+		});
 		this.mobile.addEventListener("change", () => {
 			this.apply_state();
 			const root = this.roots.find((p) => p.name === this.active);
@@ -443,6 +446,7 @@ aura_theme.Shell = class Shell {
 
 		this.$el.on("click", ".aura-rail-item", (e) => {
 			e.preventDefault(); // a module only switches the menu; it never changes the page
+			e.stopPropagation(); // and Frappe's global link handler must not turn the href into a route
 			const li = e.currentTarget.closest(".aura-rail-row");
 			const root = this.roots.find((p) => p.name === li.dataset.name);
 			if (this.expanded()) {

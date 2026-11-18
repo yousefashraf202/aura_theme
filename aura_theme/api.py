@@ -41,7 +41,7 @@ def _count(doctype: str) -> int:
 	if _is_restricted(doctype):
 		rows = frappe.get_list(doctype, fields=["name"], limit_page_length=CAP + 1, pluck="name")
 		return len(rows)
-	return min(cint(frappe.db.count(doctype, cache=True)), CAP + 1)
+	return min(cint(frappe.db.count(doctype)), CAP + 1)  # uncached: badges must match the list
 
 
 def _is_restricted(doctype: str) -> bool:
@@ -50,6 +50,9 @@ def _is_restricted(doctype: str) -> bool:
 
 	if frappe.session.user == "Administrator":
 		return False
+	# DocTypes with a permission_query_conditions hook (ToDo, Event, Note, Employee ...) narrow rows in code
+	if doctype in (frappe.get_hooks("permission_query_conditions") or {}):
+		return True
 	if get_user_permissions(frappe.session.user):
 		return True
 	roles = frappe.get_roles()
@@ -61,7 +64,7 @@ def _is_restricted(doctype: str) -> bool:
 	return not any(not p.if_owner for p in perms)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_user_preset(preset: str | None = None) -> dict:
 	"""Save the current user's colour preset (empty = follow the site default).
 
