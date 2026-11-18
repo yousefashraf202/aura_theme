@@ -49,7 +49,7 @@ def _slug(doctype):
 @frappe.read_only()
 def get_workspace_menu(page) -> dict:
 	ws = _workspace(page)
-	key = f"aura_menu:{frappe.session.user}:{ws.page_name}"
+	key = f"aura_menu:{frappe.session.user}:{frappe.local.lang}:{ws.page_name}"
 	cached = frappe.cache.get_value(key)
 	if cached:
 		return cached
@@ -157,7 +157,7 @@ def _month_starts(today, n=6):
 def get_module_dashboard(page, period="month") -> dict:
 	ws = _workspace(page)
 	period = period if period in PERIODS else "month"
-	key = f"aura_mod:{frappe.session.user}:{ws.page_name}:{period}"
+	key = f"aura_mod:{frappe.session.user}:{frappe.local.lang}:{ws.page_name}:{period}"
 	cached = frappe.cache.get_value(key)
 	if cached:
 		return cached
@@ -415,7 +415,7 @@ def _recent(docs):
 				{
 					"label": d["label"], "name": r.name, "modified": str(r.modified),
 					"by": frappe.db.get_value("User", r.modified_by, "full_name") or r.modified_by,
-					"status": r.get("status") or (_("Draft") if r.docstatus == 0 else ""),
+					"status": _(r.get("status")) if r.get("status") else (_("Draft") if r.docstatus == 0 else ""),
 					"route": f"/app/{_slug(d['doctype'])}/{quote(r.name)}",
 				}
 			)

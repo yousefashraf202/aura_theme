@@ -759,10 +759,17 @@ body.aura-expanded {
 
 // the navbar stays on screen on long pages: fixed beside the shell, with a placeholder in the flow
 body.aura-shell-on {
-	header {
+	// only Frappe's top bar: the dashboard hero is a <header> too and must keep its own height
+	.main-section {
+		height: auto;
+		min-height: 100vh;
+	}
+	.main-section > header {
 		height: var(--navbar-height);
 	}
-	header .navbar {
+	// any sticky navbar becomes fixed (some pages, such as a module Overview, sit in a short parent)
+	.main-section > header .navbar,
+	.navbar.sticky-top {
 		position: fixed;
 		top: 0;
 		inset-inline-start: var(--aura-shell-w);
@@ -773,7 +780,7 @@ body.aura-shell-on {
 		transition: inset-inline-start 0.2s ease;
 	}
 	@media (max-width: 991.98px) {
-		header .navbar {
+		.main-section > header .navbar {
 			inset-inline-start: 0;
 		}
 	}

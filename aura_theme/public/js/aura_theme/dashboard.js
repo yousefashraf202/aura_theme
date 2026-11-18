@@ -131,6 +131,7 @@ aura_theme.Dashboards = class Dashboards {
 	// ---------- home ----------
 	render_home(d) {
 		if (!this.$el || !d) return;
+		this.destroy_charts();
 		const hour = new Date().getHours();
 		const hello = hour < 12 ? __("Good morning") : hour < 18 ? __("Good afternoon") : __("Good evening");
 		const c = d.counts;
@@ -141,7 +142,7 @@ aura_theme.Dashboards = class Dashboards {
 			<header class="aura-hero">
 				<div class="aura-hero-text">
 					<span class="aura-hero-date">${esc(frappe.datetime.str_to_user(d.today))}</span>
-					<h1>${hello}, ${esc(d.user.first_name)}</h1>
+					<h1>${hello}${frappe.utils.is_rtl() ? "،" : ","} <bdi>${esc(d.user.first_name)}</bdi></h1>
 					<p>${
 						d.pending
 							? __("{0} items need your attention", [num(d.pending)]) + (d.overdue ? ` · ${__("{0} overdue", [num(d.overdue)])}` : "")
@@ -304,6 +305,9 @@ aura_theme.Dashboards = class Dashboards {
 		if (!document.body.contains(el)) return;
 		try {
 			const c = new frappe.Chart(el, cfg);
+			// frappe-charts redraws on every window resize and throws once its container has been
+			// replaced by a re-render; the dashboard sizes itself with CSS, so drop the listener.
+			if (c.unbindWindowEvents) c.unbindWindowEvents();
 			(this._charts = this._charts || []).push(c);
 			return c;
 		} catch (e) {
@@ -335,11 +339,13 @@ aura_theme.Dashboards = class Dashboards {
 		}
 		const week = this.$el.find('[data-chart="week"]')[0];
 		if (week) {
-			this.chart(week, {
-				type: "bar", height: 200, colors: [colors[0]],
-				data: { labels: d.due_week.labels, datasets: [{ values: d.due_week.values }] },
-				barOptions: { spaceRatio: 0.4 },
-			});
+			// plain HTML bars: the labels are real text and nothing can truncate them
+			const vals = d.due_week.values || [];
+			const max = Math.max(1, ...vals);
+			week.innerHTML = `<div class="aura-weekbars">${(d.due_week.labels || [])
+				.map((l, i) => `<div class="aura-weekbar${vals[i] ? "" : " is-empty"}">
+					<b>${vals[i] || ""}</b><i style="--h:${Math.round(((vals[i] || 0) / max) * 100)}%"></i><span>${esc(l)}</span></div>`)
+				.join("")}</div>`;
 		}
 		this.draw_standard_charts();
 	}

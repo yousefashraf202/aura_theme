@@ -6,7 +6,7 @@ aura_theme.tour = {
 	steps() {
 		return [
 			[".aura-rail-logo", __("Home"), __("Click the logo any time to come back to your dashboard."), "right"],
-			[".aura-rail-list", __("Modules"), __("Pick a module here. This only changes the menu next to it, so you never lose the page you are on."), "right"],
+			[".aura-rail-list", __("Modules"), __("Pick a module here. It opens that module's Overview and shows its menu next to it."), "right"],
 			[".aura-panel", __("Module menu"), __("Every section and page of the module. Click a page to open it. Use the filter box to find one fast."), "right"],
 			[".search-bar", __("Search"), __("Find any document, page or report. Press Ctrl+G to jump to search from anywhere."), "bottom"],
 			[".aura-appearance-btn", __("Appearance"), __("Choose light or dark mode and your own theme color."), "bottom"],

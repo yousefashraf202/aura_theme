@@ -417,7 +417,11 @@ aura_theme.Shell = class Shell {
 	filter(q) {
 		q = q.trim().toLowerCase();
 		const $c = this.container();
-		$c.find(".aura-link-row").each((_, li) => (li.hidden = !!q && !li.dataset.label.includes(q)));
+		// NB: block body on purpose. jQuery's .each() stops at the first callback that returns false,
+		// and the old arrow returned the assigned value, so the loop ended at the first match.
+		$c.find(".aura-link-row").each((_, li) => {
+			li.hidden = !!q && !li.dataset.label.includes(q);
+		});
 		$c.find(".aura-group").each((_, g) => {
 			const any = $(g).find(".aura-link-row:not([hidden])").length > 0;
 			g.hidden = !any;
@@ -445,15 +449,18 @@ aura_theme.Shell = class Shell {
 		});
 
 		this.$el.on("click", ".aura-rail-item", (e) => {
-			e.preventDefault(); // a module only switches the menu; it never changes the page
-			e.stopPropagation(); // and Frappe's global link handler must not turn the href into a route
+			// A module opens its Overview (its default page) and shows its menu next to it.
+			e.preventDefault();
+			e.stopPropagation(); // we route ourselves: Frappe's global link handler must not do it twice
 			const li = e.currentTarget.closest(".aura-rail-row");
 			const root = this.roots.find((p) => p.name === li.dataset.name);
 			if (this.expanded()) {
-				// clicking the open module folds it; any other module opens
+				// clicking the module that is already open only folds / unfolds its list
 				if (li.classList.contains("is-active")) return li.classList.toggle("is-collapsed");
 			} else if (!this.panel_open) this.set_panel(true);
 			this.show_module(root);
+			// (with per-module dashboards switched off there is no Overview to open, so only the menu changes)
+			if (this.cfg.enable_module_dashboards || root.name === "Home") frappe.set_route(this.page_href(root).replace(/^\/app\//, ""));
 		});
 
 		this.$toggle.on("click", () => this.set_mode(this.mode === "expanded" ? "compact" : "expanded"));

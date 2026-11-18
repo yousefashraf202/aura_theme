@@ -45,6 +45,10 @@
 
 // ---------- phones ----------
 @media (max-width: 575.98px) {
+	// phone: the menu button comes first and is never covered; the home chip makes room for search
+	.navbar .aura-shell-toggle { order: -1; flex: none; position: relative; z-index: 5; margin-inline: 0 4px; }
+	.navbar .search-bar { position: relative; z-index: 1; }
+	.navbar .aura-home-chip { display: none; }
 	.navbar {
 		.aura-home-txt { display: none; }
 		.aura-home-chip { margin: 0; }

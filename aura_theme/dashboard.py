@@ -44,7 +44,7 @@ def get_dashboard() -> dict:
 	if user == "Guest":
 		frappe.throw(_("Please sign in."), frappe.PermissionError)
 
-	cache_key = f"aura_dash:{user}"
+	cache_key = f"aura_dash:{user}:{frappe.local.lang}"
 	cached = frappe.cache.get_value(cache_key)
 	if cached:
 		return cached
@@ -339,7 +339,7 @@ def _shared(user):
 
 
 def _quick_create(user):
-	cache_key = f"aura_quick_create:{user}"
+	cache_key = f"aura_quick_create:{user}:{frappe.local.lang}"
 	cached = frappe.cache.get_value(cache_key)
 	if cached:
 		return cached
@@ -494,4 +494,4 @@ def dismiss_getting_started() -> None:
 	if frappe.session.user == "Guest":
 		return
 	frappe.defaults.set_user_default(GS_KEY, "1")
-	frappe.cache.delete_value(f"aura_dash:{frappe.session.user}")
+	frappe.cache.delete_keys(f"aura_dash:{frappe.session.user}:")

@@ -1352,3 +1352,37 @@
 	text-decoration: underline;
 	color: var(--aura-text);
 }
+
+// mixed Arabic / Latin / digits in the hero keep a sensible order
+.aura-hero-text h1, .aura-hero-text p, .aura-hero-date { unicode-bidi: plaintext; }
+.aura-hero-text bdi { unicode-bidi: isolate; }
+
+// ToDos due this week: plain bars with real labels
+.aura-weekbars {
+	display: flex;
+	align-items: flex-end;
+	gap: 8px;
+	height: 190px;
+	padding-top: 8px;
+}
+.aura-weekbar {
+	flex: 1 1 0;
+	min-width: 0;
+	height: 100%;
+	display: grid;
+	grid-template-rows: 16px 1fr 22px;
+	justify-items: center;
+	text-align: center;
+
+	b { font-size: 12px; font-weight: 700; color: var(--text-color); }
+	i {
+		align-self: end;
+		width: min(100%, 34px);
+		height: var(--h);
+		min-height: 3px;
+		border-radius: 6px 6px 2px 2px;
+		background: linear-gradient(180deg, var(--aura-primary), var(--aura-primary-end));
+	}
+	&.is-empty i { background: var(--border-color); opacity: 0.7; }
+	span { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding-top: 4px; }
+}

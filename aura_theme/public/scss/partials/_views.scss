@@ -176,3 +176,10 @@ html[data-theme="dark"] {
 
 // arrows written as text or icons follow the reading direction
 [dir="rtl"] .aura-arrow, [dir="rtl"] .aura-link-open .icon, [dir="rtl"] .aura-kpi-link + .icon { display: inline-block; transform: scaleX(-1); }
+
+// likes / comments on the left, Follow on the right: wrap instead of running together
+.form-sidebar .form-sidebar-stats li:first-child {
+	gap: 4px 12px;
+	flex-wrap: wrap;
+}
+.form-sidebar .form-follow { white-space: nowrap; }

@@ -2,7 +2,9 @@
 // (private windows, strict browser settings) and the theme must keep working.
 aura_theme.store = {
 	_key(name) {
-		return `aura:${name}:${frappe.session.user}`;
+		// cached menus and dashboards hold translated text, so they are kept per language
+		const lang = /^(menu|dash)/.test(name) ? `:${(frappe.boot && frappe.boot.lang) || "en"}` : "";
+		return `aura:${name}${lang}:${frappe.session.user}`;
 	},
 	get(name, fallback) {
 		try {
