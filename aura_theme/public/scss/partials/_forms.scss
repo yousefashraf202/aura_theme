@@ -186,8 +186,15 @@
 .form-grid {
 	border: 1px solid var(--border-color);
 	border-radius: var(--border-radius-md);
-	overflow: hidden;
+	// not hidden: a clipped table cuts off the Link field suggestion list (awesomplete)
+	overflow: visible;
 	background: var(--fg-color);
+
+	// keep the rounded look now that the table no longer clips its children
+	.grid-heading-row {
+		border-top-left-radius: var(--border-radius-md);
+		border-top-right-radius: var(--border-radius-md);
+	}
 
 	.grid-heading-row {
 		background-color: color-mix(in srgb, var(--aura-primary) 11%, var(--fg-color));
