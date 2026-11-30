@@ -2,9 +2,9 @@
 // with try/catch: if Frappe changes something, the stock screen simply stays as it is.
 //   1. List view  -> status tabs with live counts
 //   2. Form       -> summary strip (party, dates, totals, status) above the fields
+import { esc, can_patch } from "./utils";
 frappe.provide("aura_theme");
 
-const esc = (s) => frappe.utils.escape_html(s == null ? "" : String(s));
 const safe = (fn) => {
 	try {
 		return fn();
@@ -26,7 +26,12 @@ const dot = (name) => STATUS_DOT[String(name).toLowerCase()] || "#8B5CF6";
 // ======================================================================
 // 1. List view: status tabs
 // ======================================================================
+const COUNTS_TTL = 5000; // ms a tab count answer is reused
+const COUNTS_WAIT = 300; // ms of quiet before asking again
+
 aura_theme.lists = {
+	_counts: new Map(), // doctype + field + other filters -> { t, doctype, rows }
+
 	// which field drives the tabs for a doctype
 	field_for(doctype) {
 		const meta = frappe.get_meta(doctype);
@@ -43,6 +48,11 @@ aura_theme.lists = {
 		return { 0: __("Draft"), 1: __("Submitted"), 2: __("Cancelled") }[name] || name;
 	},
 
+	// dot colours are looked up by the stored value, never by the translated label
+	dot_key(field, name) {
+		return field === "docstatus" ? { 0: "draft", 1: "submitted", 2: "cancelled" }[name] : name;
+	},
+
 	enhance(list) {
 		if (!list || list._aura || list.view !== "List" || !list.$frappe_list || !list.filter_area) return;
 		const field = this.field_for(list.doctype);
@@ -52,15 +62,38 @@ aura_theme.lists = {
 		list._aura.$tabs = $('<div class="aura-tabs" role="tablist"></div>').insertBefore(list.$frappe_list);
 
 		// refresh the counts whenever the list refreshes
-		const orig = list.refresh.bind(list);
-		list.refresh = (...args) => {
-			const r = orig(...args);
-			Promise.resolve(r).then(() => this.update(list), () => {});
-			return r;
-		};
+		if (can_patch(list, "refresh", "ListView")) {
+			const orig = list.refresh.bind(list);
+			list.refresh = (...args) => {
+				const r = orig(...args);
+				Promise.resolve(r).then(() => this.schedule(list), () => {});
+				return r;
+			};
+		}
 
 		list._aura.$tabs.on("click", ".aura-tab", (e) => this.pick(list, e.currentTarget.dataset.v));
+		this.listen();
 		this.update(list);
+	},
+
+	// several refreshes in a row become one count
+	schedule(list) {
+		this.listen();
+		clearTimeout(list._aura.timer);
+		list._aura.timer = setTimeout(() => this.update(list), COUNTS_WAIT);
+	},
+
+	// Frappe's list view drops every "list_update" listener when it sets up its own,
+	// so this one is attached again after each refresh.
+	listen() {
+		if (!frappe.realtime) return;
+		this._on_update = this._on_update || ((data) => this.forget(data && data.doctype));
+		frappe.realtime.off("list_update", this._on_update);
+		frappe.realtime.on("list_update", this._on_update);
+	},
+
+	forget(doctype) {
+		this._counts.forEach((hit, key) => hit.doctype === doctype && this._counts.delete(key));
 	},
 
 	// A small picture (or coloured initials) in front of every row's title
@@ -116,13 +149,20 @@ aura_theme.lists = {
 		const others = all.filter((f) => !(f[1] === field && f[0] === list.doctype));
 		const current = all.find((f) => f[1] === field && f[0] === list.doctype && f[2] === "=");
 		const active = current ? String(current[3]) : "";
-		let rows;
-		try {
-			rows = await frappe.xcall("frappe.desk.listview.get_group_by_count", {
-				doctype: list.doctype, current_filters: JSON.stringify(others), field,
-			});
-		} catch (e) {
-			return;
+		const key = JSON.stringify([list.doctype, field, others]);
+		const seq = (a.seq = (a.seq || 0) + 1);
+		const hit = this._counts.get(key);
+		let rows = hit && Date.now() - hit.t < COUNTS_TTL ? hit.rows : null;
+		if (!rows) {
+			try {
+				rows = await frappe.xcall("frappe.desk.listview.get_group_by_count", {
+					doctype: list.doctype, current_filters: JSON.stringify(others), field,
+				});
+			} catch (e) {
+				return;
+			}
+			this._counts.set(key, { t: Date.now(), doctype: list.doctype, rows });
+			if (seq !== a.seq) return; // the filters changed while this was on its way
 		}
 		const total = rows.reduce((n, r) => n + r.count, 0);
 		rows = rows.filter((r) => r.name !== null && r.name !== "").slice(0, 8);
@@ -130,7 +170,7 @@ aura_theme.lists = {
 		const tab = (v, label, n, color) => `<button type="button" role="tab" class="aura-tab ${String(v) === active ? "on" : ""}" data-v="${esc(v)}" aria-selected="${String(v) === active}">
 			${color ? `<i class="aura-tab-dot" style="background:${color}"></i>` : ""}<span>${esc(label)}</span><b>${n}</b></button>`;
 		a.$tabs.html(
-			tab("", __("All"), total) + rows.map((r) => tab(r.name, this.label(field, r.name), r.count, dot(this.label(field, r.name)))).join("")
+			tab("", __("All"), total) + rows.map((r) => tab(r.name, this.label(field, r.name), r.count, dot(this.dot_key(field, r.name)))).join("")
 		);
 	},
 
@@ -146,6 +186,10 @@ aura_theme.lists = {
 // ======================================================================
 // 2. Form: summary strip
 // ======================================================================
+// the strip is built as HTML, so free text is escaped before Frappe formats it;
+// links, currencies and dates keep Frappe's own markup
+const FREE_TEXT = ["Data", "Small Text", "Text", "Long Text", "Read Only", "Select", "Autocomplete"];
+
 aura_theme.forms = {
 	first(frm, names) {
 		for (const n of names) {
@@ -158,7 +202,8 @@ aura_theme.forms = {
 
 	fmt(frm, hit) {
 		try {
-			return frappe.format(hit.v, hit.df, { only_value: true }, frm.doc);
+			const v = typeof hit.v === "string" && FREE_TEXT.includes(hit.df.fieldtype) ? esc(hit.v) : hit.v;
+			return frappe.format(v, hit.df, { only_value: true }, frm.doc);
 		} catch (e) {
 			return esc(hit.v);
 		}
@@ -204,7 +249,7 @@ aura_theme.forms = {
 aura_theme.links = {
 	patch() {
 		const C = frappe.ui.form.ControlLink;
-		if (!C || C.prototype._aura_links) return;
+		if (C?.prototype._aura_links || !can_patch(C?.prototype, "make_input", "ControlLink")) return;
 		C.prototype._aura_links = true;
 		const make_input = C.prototype.make_input;
 		C.prototype.make_input = function (...a) {

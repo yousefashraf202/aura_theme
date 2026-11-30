@@ -59,7 +59,11 @@ frappe.ui.form.on("Theme Settings", {
 	font_family: paint_preview,
 	logo: paint_preview,
 	after_save() {
-		frappe.show_alert({ message: __("Theme saved. Reloading..."), indicator: "green" });
-		setTimeout(() => window.location.reload(), 600);
+		frappe.msgprint({
+			title: __("Theme saved"),
+			message: __("Reload the page to apply the new look."),
+			indicator: "green",
+			primary_action: { label: __("Reload"), action: () => window.location.reload() },
+		});
 	},
 });

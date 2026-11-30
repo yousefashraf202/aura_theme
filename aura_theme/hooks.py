@@ -19,6 +19,11 @@ update_website_context = ["aura_theme.website.update_context"]
 extend_bootinfo = ["aura_theme.boot.extend_bootinfo"]
 
 doc_events = {
+	# draft counts on the home dashboard (returns at once for non-submittable documents)
+	"*": {
+		"on_change": "aura_theme.dashboard.clear_draft_counts",
+		"on_trash": "aura_theme.dashboard.clear_draft_counts",
+	},
 	"Workspace": {
 		"on_update": "aura_theme.menu.clear_cache",
 		"on_trash": "aura_theme.menu.clear_cache",
@@ -29,6 +34,24 @@ doc_events = {
 		"on_update": "aura_theme.menu.clear_user_cache",
 		"on_trash": "aura_theme.menu.clear_user_cache",
 	},
+	"Custom DocPerm": {
+		"on_update": "aura_theme.menu.clear_all_user_caches",
+		"on_trash": "aura_theme.menu.clear_all_user_caches",
+	},
+	"Number Card": {
+		"on_update": "aura_theme.menu.clear_cache",
+		"on_trash": "aura_theme.menu.clear_cache",
+	},
+	"Dashboard Chart": {
+		"on_update": "aura_theme.menu.clear_cache",
+		"on_trash": "aura_theme.menu.clear_cache",
+	},
+	"Company": {
+		"on_update": "aura_theme.website.clear_company_cache",
+		"on_trash": "aura_theme.website.clear_company_cache",
+		"after_rename": "aura_theme.website.clear_company_cache",
+	},
+	"Global Defaults": {"on_update": "aura_theme.website.clear_company_cache"},
 }
 
 jinja = {"methods": ["aura_theme.website.aura_splash_logo"]}

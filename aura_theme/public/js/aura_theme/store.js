@@ -1,3 +1,5 @@
+import { can_patch } from "./utils";
+
 // Per-user localStorage helper. Every access is guarded: storage can be blocked
 // (private windows, strict browser settings) and the theme must keep working.
 aura_theme.store = {
@@ -15,6 +17,7 @@ aura_theme.store = {
 		}
 	},
 	set(name, value) {
+		if (this.closed && /^(menu|dash):/.test(name)) return; // the user is leaving
 		try {
 			localStorage.setItem(this._key(name), JSON.stringify(value));
 		} catch (e) {
@@ -25,6 +28,34 @@ aura_theme.store = {
 			}
 		}
 	},
+	// Cached menus and dashboards hold document names and amounts, so they are removed when
+	// the user leaves. Preferences (layout, calendar mode ...) stay.
+	clear_data() {
+		this.closed = true;
+		try {
+			const mine = `:${frappe.session.user}`;
+			const keys = [];
+			for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+			keys
+				.filter((k) => /^aura:(menu|dash):/.test(k) && k.endsWith(mine))
+				.forEach((k) => localStorage.removeItem(k));
+		} catch (e) {
+			// storage unavailable: nothing was saved there
+		}
+	},
+};
+
+// "Log out" and an expired session both leave the desk through redirect_to_login.
+// frappe.app does not exist yet at startup, so the class is patched.
+aura_theme.watch_logout = function () {
+	const proto = frappe.Application && frappe.Application.prototype;
+	if (proto?._aura_logout || !can_patch(proto, "redirect_to_login", "Application")) return;
+	proto._aura_logout = true;
+	const redirect = proto.redirect_to_login;
+	proto.redirect_to_login = function (...args) {
+		aura_theme.store.clear_data();
+		return redirect.apply(this, args);
+	};
 };
 
 // Emergency switch: run  localStorage.setItem("aura:safe-mode", "1")  in the browser

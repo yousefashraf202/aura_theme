@@ -12,9 +12,11 @@ from frappe import _
 from frappe.utils import add_days, add_months, date_diff, get_datetime, getdate, nowdate, strip_html
 
 from aura_theme.api import safe_url
+from aura_theme.api import slug as _slug
 
 GS_KEY = "aura_getting_started_dismissed"
 MAX_ITEMS = 25
+DRAFTS_TTL = 300  # covers changes made without document events (direct database writes)
 
 # Document types a business user typically creates; filtered by what the user may create.
 QUICK_CANDIDATES = [
@@ -120,10 +122,6 @@ def _build_dashboard(user) -> dict:
 # ---------- sources ----------
 
 
-def _slug(doctype: str) -> str:
-	return frappe.scrub(doctype).replace("_", "-")
-
-
 def _form(doctype: str, name: str) -> str:
 	return f"/app/{_slug(doctype)}/{quote(str(name))}"
 
@@ -157,26 +155,31 @@ def _todos(user, today):
 		filters={"allocated_to": user, "status": "Open"},
 		fields=["name", "description", "date", "priority", "reference_type", "reference_name", "creation"],
 		order_by="date is null, date asc, creation desc",
-		limit_page_length=200,
+		limit_page_length=MAX_ITEMS,
 	)
-	week = {"labels": [_("Overdue")], "values": [0]}
+	# the figures are counted in the database, so they do not stop at the rows listed
+	mine = {"allocated_to": user, "status": "Open"}
+	total = frappe.db.count("ToDo", mine)
+	overdue = frappe.db.count("ToDo", {**mine, "date": ["<", today]})
+	week = {"labels": [_("Overdue")], "values": [overdue]}
 	for i in range(7):
 		d = add_days(today, i)
 		week["labels"].append(_("Today") if i == 0 else getdate(d).strftime("%a %d"))
 		week["values"].append(0)
+	for r in frappe.get_all(
+		"ToDo",
+		filters={**mine, "date": ["between", [today, add_days(today, 6)]]},
+		fields=["date", "count(name) as c"],
+		group_by="date",
+		order_by="date asc",
+	):
+		if r.date and 0 <= date_diff(r.date, today) <= 6:
+			week["values"][1 + date_diff(r.date, today)] = r.c
 
-	items, overdue = [], 0
+	items = []
 	for r in rows:
 		due = getdate(r.date) if r.date else None
 		late = bool(due and due < today)
-		if late:
-			overdue += 1
-			week["values"][0] += 1
-		elif due and 0 <= date_diff(due, today) <= 6:
-			week["values"][1 + date_diff(due, today)] += 1
-
-		if len(items) >= MAX_ITEMS:
-			continue
 		if late:
 			score, note = 100 + min(date_diff(today, due), 30), _("Overdue by {0} days").format(date_diff(today, due))
 		elif due == today:
@@ -201,7 +204,7 @@ def _todos(user, today):
 				"sort": str(r.date or "9999"),
 			}
 		)
-	return {"open": len(rows), "overdue": overdue, "items": items, "week": week}
+	return {"open": total, "overdue": overdue, "items": items, "week": week}
 
 
 def _approvals():
@@ -239,21 +242,75 @@ def _approvals():
 	return {"count": len(uniq), "items": items, "groups": groups}
 
 
-def _drafts(user):
+def _drafts_key(user):
+	return f"aura_drafts:{user}:"
+
+
+def _can_list_drafts(doctype) -> bool:
+	try:
+		return bool(frappe.has_permission(doctype, "read"))
+	except Exception:
+		frappe.logger("aura_theme").error("aura_theme: draft permission check failed for %s", doctype, exc_info=True)
+		frappe.clear_last_message()
+		return False
+
+
+def _draft_counts(user) -> dict:
+	"""{doctype: this user's drafts}, cached until one of their submittable documents changes."""
+	counts = frappe.cache.get_value(_drafts_key(user), expires=True)
+	if counts is not None:
+		return counts
+
 	doctypes = frappe.get_all(
-		"DocType", filters={"is_submittable": 1, "istable": 0, "issingle": 0}, pluck="name", limit_page_length=300
+		"DocType",
+		filters={"is_submittable": 1, "istable": 0, "issingle": 0, "is_virtual": 0},
+		pluck="name",
+		limit_page_length=300,
 	)
-	counts = {}
-	for dt in doctypes:
-		try:
-			if not frappe.has_permission(dt, "read"):
-				continue
-			n = frappe.db.count(dt, {"owner": user, "docstatus": 0})
-		except Exception:
-			frappe.clear_last_message()
-			continue
-		if n:
-			counts[dt] = n
+	counts = _count_drafts(user, [dt for dt in doctypes if _can_list_drafts(dt)])
+	frappe.cache.set_value(_drafts_key(user), counts, expires_in_sec=DRAFTS_TTL)
+	return counts
+
+
+def _count_drafts(user, doctypes) -> dict:
+	"""One UNION ALL round trip instead of one query per DocType; keeps the order of `doctypes`."""
+	if not doctypes:
+		return {}
+	query = " union all ".join(
+		f"select %s, count(*) from `tab{dt}` where `owner` = %s and `docstatus` = 0" for dt in doctypes
+	)
+	try:
+		found = dict(frappe.db.sql(query, [value for dt in doctypes for value in (dt, user)]))
+	except Exception:
+		# one broken table must not hide every count: ask one at a time and skip the bad one
+		frappe.logger("aura_theme").error("aura_theme: combined draft count failed", exc_info=True)
+		frappe.clear_last_message()
+		found = {}
+		for dt in doctypes:
+			try:
+				found[dt] = frappe.db.count(dt, {"owner": user, "docstatus": 0})
+			except Exception:
+				frappe.logger("aura_theme").error("aura_theme: draft count failed for %s", dt, exc_info=True)
+				frappe.clear_last_message()
+	return {dt: found[dt] for dt in doctypes if found.get(dt)}
+
+
+def clear_draft_counts(doc, method=None):
+	"""doc_events "*": drop the owner's cached counts. Runs on every save, so it is cheap and never raises."""
+	try:
+		if not doc.meta.is_submittable:
+			return
+		key = _drafts_key(doc.owner)
+		frappe.cache.delete_value(key)
+		# again after commit: a dashboard built in between would have cached the old numbers
+		frappe.db.after_commit.add(lambda: frappe.cache.delete_value(key))
+	except Exception:
+		frappe.logger("aura_theme").error("aura_theme: could not clear draft counts", exc_info=True)
+
+
+def _drafts(user):
+	# checked again on every build: a cached count must not outlive the permission to see it
+	counts = {dt: n for dt, n in _draft_counts(user).items() if _can_list_drafts(dt)}
 
 	groups = [
 		{
@@ -284,9 +341,10 @@ def _drafts(user):
 
 
 def _mentions(user):
+	filters = {"for_user": user, "type": "Mention", "read": 0}
 	rows = frappe.get_all(
 		"Notification Log",
-		filters={"for_user": user, "type": "Mention", "read": 0},
+		filters=filters,
 		fields=["subject", "document_type", "document_name", "from_user", "creation"],
 		order_by="creation desc",
 		limit_page_length=50,
@@ -306,7 +364,7 @@ def _mentions(user):
 				"sort": str(r.creation),
 			}
 		)
-	return {"count": len(rows), "items": items[:MAX_ITEMS]}
+	return {"count": frappe.db.count("Notification Log", filters), "items": items[:MAX_ITEMS]}
 
 
 def _shared(user):
@@ -317,6 +375,8 @@ def _shared(user):
 		order_by="creation desc",
 		limit_page_length=80,
 	)
+	# shares beyond this page are counted without a per-document check
+	unlisted = frappe.db.count("DocShare", {"user": user, "read": 1}) - len(rows)
 	rows = [r for r in rows if _readable(r.share_doctype, r.share_name)]
 	items = [
 		{
@@ -331,7 +391,7 @@ def _shared(user):
 		for r in rows[:MAX_ITEMS]
 	]
 	return {
-		"count": len(rows),
+		"count": len(rows) + max(unlisted, 0),
 		"items": items,
 		"groups": _group([{"doctype": r.share_doctype, "name": r.share_name} for r in rows]),
 	}
@@ -354,6 +414,7 @@ def _quick_create(user):
 		try:
 			n = frappe.db.count(dt, {"owner": user, "creation": [">", since]})
 		except Exception:
+			frappe.logger("aura_theme").error("aura_theme: quick create count failed for %s", dt, exc_info=True)
 			frappe.clear_last_message()
 			continue
 		scored.append((dt, n))
@@ -398,6 +459,7 @@ def _fallback(user):
 			total = frappe.get_list(dt, fields=["count(name) as c"])[0].c
 			month = frappe.get_list(dt, filters={"creation": [">=", month_start]}, fields=["count(name) as c"])[0].c
 		except Exception:
+			frappe.logger("aura_theme").error("aura_theme: fallback count failed for %s", dt, exc_info=True)
 			frappe.clear_last_message()
 			continue
 		cards.append({"doctype": dt, "label": _(dt), "total": total, "month": month, "route": f"/app/{_slug(dt)}"})
@@ -416,6 +478,7 @@ def _fallback(user):
 			if len(charts) >= 4:
 				break
 	except Exception:
+		frappe.logger("aura_theme").error("aura_theme: fallback charts failed", exc_info=True)
 		frappe.clear_last_message()
 
 	recent = frappe.get_all(
@@ -467,6 +530,7 @@ def _getting_started(user):
 			if len(boards) >= 3:
 				break
 	except Exception:
+		frappe.logger("aura_theme").error("aura_theme: getting started boards failed", exc_info=True)
 		frappe.clear_last_message()
 	return {"show": True, "boards": boards}
 

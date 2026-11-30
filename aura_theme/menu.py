@@ -11,9 +11,10 @@ from urllib.parse import quote
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, getdate, nowdate
+from frappe.utils import add_days, cint, getdate, nowdate
 
 from aura_theme.api import counts_for, safe_url
+from aura_theme.api import slug as _slug
 
 MENU_TTL = 600
 DASH_TTL = 300
@@ -24,12 +25,18 @@ def clear_cache(doc=None, method=None):
 		frappe.cache.delete_keys(prefix)
 
 
+def clear_all_user_caches(doc=None, method=None):
+	"""Permissions changed site-wide: drop every user's cached menus, dashboards and quick-create."""
+	for prefix in ("aura_menu:", "aura_mod:", "aura_dash:", "aura_quick_create:", "aura_drafts:"):
+		frappe.cache.delete_keys(prefix)
+
+
 def clear_user_cache(doc=None, method=None):
 	"""Roles or user permissions changed: drop that user's cached menus, dashboards and counts."""
 	user = doc.get("user") if doc and doc.doctype == "User Permission" else doc and doc.name
 	if not user:
 		return
-	for prefix in ("aura_menu", "aura_mod", "aura_dash", "aura_quick_create"):
+	for prefix in ("aura_menu", "aura_mod", "aura_dash", "aura_quick_create", "aura_drafts"):
 		frappe.cache.delete_keys(f"{prefix}:{user}:")
 
 
@@ -53,18 +60,22 @@ def _workspace(page):
 	return ws
 
 
-def _slug(doctype):
-	return frappe.scrub(doctype).replace("_", "-")
-
-
 @frappe.whitelist()
 @frappe.read_only()
-def get_workspace_menu(page) -> dict:
+def get_workspace_menu(page, with_counts=1) -> dict:
+	"""with_counts=0 (background prefetch) leaves the record counts out: they are the expensive part."""
+	with_counts = cint(with_counts)
 	ws = _workspace(page)
 	key = f"aura_menu:{frappe.session.user}:{frappe.local.lang}:{ws.page_name}"
 	cached = frappe.cache.get_value(key)
 	if cached:
 		return cached
+	if not with_counts:
+		# a cached full menu (above) serves both; a menu without counts is kept apart
+		key += ":nocounts"
+		cached = frappe.cache.get_value(key)
+		if cached:
+			return cached
 
 	shortcuts = [
 		{k: s.get(k) for k in ("label", "type", "link_to", "doc_view", "url")}
@@ -93,7 +104,7 @@ def get_workspace_menu(page) -> dict:
 	out = {
 		"shortcuts": {"items": shortcuts},
 		"cards": {"items": cards},
-		"counts": counts_for(list(dict.fromkeys(doctypes))),
+		"counts": counts_for(list(dict.fromkeys(doctypes))) if with_counts else {},
 	}
 	frappe.cache.set_value(key, out, expires_in_sec=MENU_TTL)
 	return out
@@ -144,14 +155,51 @@ def _sum(doctype, field, filters):
 		r = frappe.get_list(doctype, filters=filters, fields=[f"sum({field}) as s"])
 		return float(r[0].s or 0) if r else 0.0
 	except Exception:
+		frappe.logger("aura_theme").error("aura_theme: sum failed for %s", doctype, exc_info=True)
 		frappe.clear_last_message()
 		return 0.0
+
+
+def _company():
+	"""(name, currency) of the user's default company, or (None, None)."""
+	try:
+		company = frappe.defaults.get_user_default("Company")
+		currency = company and frappe.db.get_value("Company", company, "default_currency")
+		return (company, currency) if currency else (None, None)
+	except Exception:
+		frappe.logger("aura_theme").error("aura_theme: default company lookup failed", exc_info=True)
+		frappe.clear_last_message()
+		return (None, None)
+
+
+def _amount_field(meta):
+	"""The first amount field that can be added up: one held in each document's own currency cannot."""
+	for field in AMOUNT_FIELDS:
+		if not meta.has_field(field):
+			continue
+		if not field.startswith("base_") and (meta.has_field("currency") or meta.has_field(f"{field}_currency")):
+			continue
+		return field
+	return None
+
+
+def _company_filter(meta, company):
+	return {"company": company} if company and meta.has_field("company") else {}
+
+
+def _owing_filter(meta, company, currency):
+	"""outstanding_amount is held in the party's account currency: add up the company-currency rows only."""
+	out = _company_filter(meta, company)
+	if currency and meta.has_field("party_account_currency"):
+		out["party_account_currency"] = currency
+	return out
 
 
 def _count(doctype, filters):
 	try:
 		return frappe.get_list(doctype, filters=filters, fields=["count(name) as c"])[0].c
 	except Exception:
+		frappe.logger("aura_theme").error("aura_theme: count failed for %s", doctype, exc_info=True)
 		frappe.clear_last_message()
 		return 0
 
@@ -173,7 +221,8 @@ def _month_starts(today, n=6):
 def get_module_dashboard(page, period="month") -> dict:
 	ws = _workspace(page)
 	period = period if period in PERIODS else "month"
-	key = f"aura_mod:{frappe.session.user}:{frappe.local.lang}:{ws.page_name}:{period}"
+	company, company_currency = _company()
+	key = f"aura_mod:{frappe.session.user}:{frappe.local.lang}:{ws.page_name}:{period}:{company or ''}"
 	cached = frappe.cache.get_value(key)
 	if cached:
 		return cached
@@ -189,7 +238,7 @@ def get_module_dashboard(page, period="month") -> dict:
 
 	today = getdate(nowdate())
 	start, prev_start, prev_end = _period_bounds(period, today)
-	currency = frappe.db.get_default("currency") or ""
+	currency = company_currency or frappe.db.get_default("currency") or ""
 	docs, masters = [], []
 
 	for dt in candidates:
@@ -201,6 +250,7 @@ def get_module_dashboard(page, period="month") -> dict:
 			date_field = next((f for f in DATE_FIELDS if meta.has_field(f)), None)
 			is_doc = bool(meta.is_submittable or date_field in ("posting_date", "transaction_date"))
 		except Exception:
+			frappe.logger("aura_theme").error("aura_theme: module dashboard skipped %s", dt, exc_info=True)
 			frappe.clear_last_message()
 			continue
 
@@ -228,20 +278,33 @@ def get_module_dashboard(page, period="month") -> dict:
 		live = {"docstatus": ["<", 2]}
 		series = [0] * 30
 		first = add_days(today, -29)
-		for v in frappe.get_list(dt, filters={**live, field: [">=", first]}, pluck=field, limit_page_length=3000):
-			i = (getdate(v) - first).days
+		# one row per day; "creation" and other datetime fields are grouped by their date
+		df = meta.get_field(field)
+		day = field if df and df.fieldtype == "Date" else f"date({field})"
+		for r in frappe.get_list(
+			dt,
+			filters={**live, field: ["between", [first, today]]},
+			fields=[f"{day} as d", "count(name) as c"],
+			group_by=day,
+			order_by="d asc",
+			limit_page_length=0,
+		):
+			i = (getdate(r.d) - first).days
 			if 0 <= i < 30:
-				series[i] += 1
+				series[i] = r.c
 		d["series"] = series
-		amount = next((f for f in AMOUNT_FIELDS if meta.has_field(f)), None)
+		amount = _amount_field(meta)
 		sub = {"docstatus": 1} if meta.is_submittable else {"docstatus": ["<", 2]}
+		money = {**sub, **_company_filter(meta, company)}
 		if amount:
 			d["amount_field"] = amount
-			d["amount"] = _sum(dt, amount, {**sub, field: [">=", start]})
-			d["amount_prev"] = _sum(dt, amount, {**sub, field: ["between", [prev_start, prev_end]]})
+			d["amount"] = _sum(dt, amount, {**money, field: [">=", start]})
+			d["amount_prev"] = _sum(dt, amount, {**money, field: ["between", [prev_start, prev_end]]})
 		if meta.has_field("outstanding_amount"):
 			owing = {**sub, "outstanding_amount": [">", 0]}
-			d["outstanding"] = _sum(dt, "outstanding_amount", owing)
+			d["outstanding"] = _sum(
+				dt, "outstanding_amount", {**owing, **_owing_filter(meta, company, company_currency)}
+			)
 			if meta.has_field("due_date"):
 				d["overdue"] = _count(dt, {**owing, "due_date": ["<", today]})
 		if meta.is_submittable:
@@ -257,9 +320,9 @@ def get_module_dashboard(page, period="month") -> dict:
 		"masters": masters,
 		"highlights": _highlights(docs, currency),
 		"trend": _trend(docs, today),
-		"value_by_month": _value_by_month(docs, today),
+		"value_by_month": _value_by_month(docs, today, company),
 		"status_charts": _status_charts(docs),
-		"attention": _attention(docs, today),
+		"attention": _attention(docs, today, company, company_currency),
 		"recent": _recent(docs),
 	}
 	w = _workspace_widgets(ws)
@@ -322,12 +385,13 @@ def _trend(docs, today):
 	return {"labels": labels, "datasets": [{"name": d["label"], "values": d["series"]} for d in top]}
 
 
-def _value_by_month(docs, today):
+def _value_by_month(docs, today, company=None):
 	for d in docs:
 		if not d.get("amount_field"):
 			continue
 		meta = frappe.get_meta(d["doctype"])
 		sub = {"docstatus": 1} if meta.is_submittable else {"docstatus": ["<", 2]}
+		sub.update(_company_filter(meta, company))
 		months = _month_starts(today)
 		values = []
 		for i, m in enumerate(months):
@@ -356,6 +420,7 @@ def _status_charts(docs):
 				d["doctype"], fields=[field, "count(name) as c"], group_by=field, order_by="c desc", limit_page_length=8
 			)
 		except Exception:
+			frappe.logger("aura_theme").error("aura_theme: status chart failed for %s", d["doctype"], exc_info=True)
 			frappe.clear_last_message()
 			continue
 		rows = [r for r in rows if r.get(field)]
@@ -374,25 +439,28 @@ def _status_charts(docs):
 	return charts
 
 
-def _attention(docs, today):
+def _attention(docs, today, company=None, currency=None):
 	"""Overdue receivables/payables and drafts that have been sitting for a week."""
 	items = []
 	week_ago = add_days(today, -7)
 	for d in docs:
 		dt, meta = d["doctype"], frappe.get_meta(d["doctype"])
 		if d.get("overdue"):
+			# every overdue document is listed; its amount is shown only where it is in the shown currency
+			scope = _owing_filter(meta, company, currency)
 			for r in frappe.get_list(
 				dt,
 				filters={"docstatus": 1, "outstanding_amount": [">", 0], "due_date": ["<", today]},
-				fields=["name", "due_date", "outstanding_amount"],
+				fields=["name", "due_date", "outstanding_amount", *scope],
 				order_by="due_date asc",
 				limit_page_length=3,
 			):
 				days = (today - getdate(r.due_date)).days
+				in_scope = all(r.get(k) == v for k, v in scope.items())
 				items.append(
 					{
 						"tone": "red", "label": d["label"], "name": r.name,
-						"note": _("Overdue {0} days").format(days), "amount": r.outstanding_amount,
+						"note": _("Overdue {0} days").format(days), "amount": r.outstanding_amount if in_scope else None,
 						"route": f"/app/{_slug(dt)}/{quote(r.name)}", "rank": 1000 + days,
 					}
 				)
@@ -445,6 +513,7 @@ def _workspace_widgets(ws):
 	try:
 		blocks = json.loads(ws.doc.content or "[]")
 	except Exception:
+		frappe.logger("aura_theme").error("aura_theme: invalid workspace content in %s", ws.doc.name, exc_info=True)
 		blocks = []
 
 	from frappe.desk.doctype.number_card.number_card import get_result
@@ -475,5 +544,6 @@ def _workspace_widgets(ws):
 							}
 						)
 		except Exception:
+			frappe.logger("aura_theme").error("aura_theme: workspace widget failed: %s", d, exc_info=True)
 			frappe.clear_last_message()
 	return {"charts": charts, "cards": cards}

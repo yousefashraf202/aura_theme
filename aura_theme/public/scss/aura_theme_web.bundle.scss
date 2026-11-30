@@ -1,4 +1,6 @@
 // Aura Theme - website, portal and login. Tokens come from website.py (head_html).
+@import "partials/fonts";
+
 :root {
 	--aura-primary: #0388f7;
 	--aura-primary-end: #009eff;
@@ -7,6 +9,8 @@
 	--aura-soft: rgba(3, 136, 247, 0.1);
 	--aura-ring: rgba(3, 136, 247, 0.28);
 	--aura-on-primary: #fff;
+	--aura-line: #dbe3ee;
+	--aura-muted: #64748b;
 	--aura-font: "Inter", "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -121,7 +125,7 @@ body[data-path="login"] {
 		.page-card-body {
 			input[type="text"], input[type="email"], input[type="password"] {
 				height: 48px;
-				border: 1.5px solid #dbe3ee;
+				border: 1.5px solid var(--aura-line);
 				background: rgba(255, 255, 255, 0.95);
 				border-radius: 12px;
 				margin-bottom: 0;
@@ -219,7 +223,7 @@ body[data-path="login"] {
 		animation: aura-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 	}
 
-	.aura-sub { margin: 8px 0 0; font-size: 14px; color: #64748b; line-height: 1.5; }
+	.aura-sub { margin: 8px 0 0; font-size: 14px; color: var(--aura-muted); line-height: 1.5; }
 	.page-card-head { margin-bottom: 28px; padding-bottom: 22px; border-bottom: 1px solid #eef2f7; }
 
 	.page-card-body {
@@ -234,8 +238,8 @@ body[data-path="login"] {
 		&:hover { transform: translateY(-1px); box-shadow: 0 14px 26px -10px var(--aura-primary); filter: brightness(1.05); }
 		&:active { transform: none; }
 	}
-	.btn-login-option { background: #fff; border: 1.5px solid #dbe3ee; font-weight: 600; &:hover { border-color: var(--aura-primary); background: var(--aura-soft); } }
-	.sign-up-message { color: #64748b; a { font-weight: 700; } }
+	.btn-login-option { background: #fff; border: 1.5px solid var(--aura-line); font-weight: 600; &:hover { border-color: var(--aura-primary); background: var(--aura-soft); } }
+	.sign-up-message { color: var(--aura-muted); a { font-weight: 700; } }
 }
 
 .aura-login-panel {

@@ -56,6 +56,21 @@ def _ar_flag() -> str:
 	return "eg" if (country or "").strip().lower() in ("egypt", "مصر") else "sa"
 
 
+STOCK_APP_NAMES = ("", "frappe", "erpnext")
+
+
+def _brand_name() -> str:
+	"""Name shown under the default logo: the site's own app name, never the stock one."""
+	for doctype in ("Website Settings", "System Settings"):
+		try:
+			name = (frappe.db.get_single_value(doctype, "app_name") or "").strip()
+		except Exception:
+			continue
+		if name.lower() not in STOCK_APP_NAMES:
+			return name
+	return "Gridify"
+
+
 def get_settings() -> dict:
 	"""Resolved theme settings for the current user, safe to call before migrate."""
 	try:
@@ -65,6 +80,7 @@ def get_settings() -> dict:
 	stored = _stored()
 
 	site_preset, start, end = _site_colors(doc)
+	site_start, site_end = start, end
 	allow_user = bool(_flag(stored, "allow_user_theme"))
 	user_preset = get_user_preset() if allow_user else None
 	preset = site_preset
@@ -79,13 +95,14 @@ def get_settings() -> dict:
 		"user_preset": user_preset,
 		"allow_user_theme": int(allow_user),
 		"presets": [{"name": n, "start": s, "end": e} for n, (s, e) in colors.PRESETS.items()],
-		"site_colors": {"start": _site_colors(doc)[1], "end": _site_colors(doc)[2]},
+		"site_colors": {"start": site_start, "end": site_end},
 		"font_family": font,
 		"css": colors.build_css(start, end, font),
 		"logo": doc.get("logo") or DEFAULT_LOGO,
 		"logo_dark": doc.get("logo_dark") or doc.get("logo") or DEFAULT_LOGO,
 		"logo_dark_set": bool(doc.get("logo_dark") or not doc.get("logo")),
 		"logo_is_default": not doc.get("logo"),
+		"brand_name": _brand_name(),
 		"favicon": doc.get("favicon"),
 		"hide_help_menu": _flag(stored, "hide_help_menu"),
 		"enable_shell": _flag(stored, "enable_shell"),
@@ -97,6 +114,9 @@ def get_settings() -> dict:
 
 
 def extend_bootinfo(bootinfo):
+	from aura_theme import api
+
 	settings = get_settings()
+	settings["menu_prefs"] = api.get_menu_prefs()
 	bootinfo.aura_theme = settings
 	bootinfo.app_logo_url = settings["logo"]

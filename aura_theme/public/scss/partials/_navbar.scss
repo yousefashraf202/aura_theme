@@ -282,7 +282,7 @@ html[data-theme] {
 			height: 9px;
 			border: 2px solid var(--navbar-bg);
 			border-radius: 50%;
-			background: #ef4444;
+			background: var(--aura-red);
 			animation: aura-pulse 1.8s ease-out infinite;
 		}
 	}
@@ -401,16 +401,16 @@ html[data-theme] {
 	}
 
 	.aura-logout {
-		color: #dc2626;
+		color: var(--aura-red-text);
 
 		.aura-mi-ico .icon {
-			--icon-stroke: #dc2626;
-			stroke: #dc2626;
+			--icon-stroke: var(--aura-red-text);
+			stroke: var(--aura-red-text);
 		}
 
 		&:hover {
 			background: color-mix(in srgb, #ef4444 12%, transparent);
-			color: #dc2626;
+			color: var(--aura-red-text);
 		}
 	}
 }

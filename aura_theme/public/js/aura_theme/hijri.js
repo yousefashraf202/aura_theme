@@ -4,6 +4,7 @@
 //  - a small line under the field shows the Hijri equivalent of the stored date
 // The database always stores the Gregorian date: picking in Hijri converts first, then
 // selects through the normal picker, so validation and formats are untouched.
+import { can_patch } from "./utils";
 frappe.provide("aura_theme");
 
 const nfNum = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { year: "numeric", month: "numeric", day: "numeric" });
@@ -253,7 +254,7 @@ aura_theme.start_hijri = function () {
 		return;
 	}
 	const proto = frappe.ui.form.ControlDate && frappe.ui.form.ControlDate.prototype;
-	if (!proto || proto._aura_hijri) return;
+	if (proto?._aura_hijri || !can_patch(proto, "make_picker", "ControlDate")) return;
 	proto._aura_hijri = true;
 	const make_picker = proto.make_picker;
 	proto.make_picker = function (...a) {

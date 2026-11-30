@@ -42,9 +42,14 @@ body.aura-shell-on {
 
 	}
 
-	// Workspace pages are never shown (the dashboard replaces them, see dashboard.js)
-	[data-page-route="Workspaces"] .layout-main-section-wrapper,
-	[data-page-route="Workspaces"] .page-head {
+	// Standard workspace pages are replaced by the dashboard (see dashboard.js);
+	// custom ones (.aura-stock-ws) are shown as Frappe draws them
+	&:not(.aura-stock-ws) [data-page-route="Workspaces"] .layout-main-section-wrapper,
+	&:not(.aura-stock-ws) [data-page-route="Workspaces"] .page-head {
+		display: none;
+	}
+
+	&.aura-stock-ws [data-page-route="Workspaces"] .aura-dash {
 		display: none;
 	}
 }
@@ -126,6 +131,9 @@ body.aura-shell-on {
 		font-weight: 700;
 		letter-spacing: -0.01em;
 		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		min-width: 0;
 	}
 
 	// no dark-background logo uploaded: seat the logo on a light tile so it is never lost
@@ -248,7 +256,8 @@ body.aura-shell-on {
 	-webkit-box-orient: vertical;
 }
 
-.aura-rail-toggle {
+.aura-rail-toggle,
+.aura-rail-edit {
 	flex: none;
 	width: 40px;
 	height: 40px;
@@ -263,6 +272,42 @@ body.aura-shell-on {
 		background-color: var(--rail-hover);
 		color: var(--rail-text-strong);
 	}
+}
+
+// ---------- pinned and hidden modules ("Customize menu") ----------
+.aura-shell .aura-rail-row.is-pref-hidden:not(.is-active) {
+	display: none;
+}
+
+.aura-rail-row.is-pin-end {
+	border-bottom: 1px solid var(--rail-hover);
+	padding-bottom: 6px;
+	margin-bottom: 6px;
+}
+
+.aura-menu-prefs {
+	max-height: 50vh;
+	overflow-y: auto;
+}
+
+.aura-mp-row {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 8px 0;
+	border-bottom: 1px solid var(--border-color);
+}
+
+.aura-mp-name {
+	flex: 1;
+	min-width: 0;
+}
+
+.aura-mp-choice {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
 }
 
 // ---------- panel (compact) ----------
@@ -534,7 +579,8 @@ body.aura-expanded {
 		padding: 8px 2px 12px 4px;
 	}
 
-	.aura-rail-toggle {
+	.aura-rail-toggle,
+	.aura-rail-edit {
 		align-self: flex-end;
 		margin-inline-end: 12px;
 	}

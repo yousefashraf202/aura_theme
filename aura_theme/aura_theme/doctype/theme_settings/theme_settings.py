@@ -21,7 +21,9 @@ class ThemeSettings(Document):
 			url = self.get(field)
 			if not url or not str(url).startswith("/private/files/"):
 				continue
-			name = frappe.db.get_value("File", {"file_url": url})
+			name = frappe.db.get_value(
+				"File", {"file_url": url, "attached_to_doctype": "Theme Settings"}
+			) or frappe.db.get_value("File", {"file_url": url})
 			if not name:
 				continue
 			doc = frappe.get_doc("File", name)

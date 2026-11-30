@@ -2,14 +2,9 @@
 //   /app, /app/home       -> personal dashboard  (aura_theme.dashboard.get_dashboard)
 //   /app/<module>         -> module overview     (aura_theme.menu.get_module_dashboard)
 // Both paint instantly from the per-user browser cache, then refresh in the background.
+import { esc, safe_href } from "./utils";
 frappe.provide("aura_theme");
 
-const esc = (s) => frappe.utils.escape_html(s == null ? "" : String(s));
-const safe_href = (u) => {
-	const v = String(u == null ? "" : u);
-	const m = v.replace(/[\u0000-\u0020\u007f]/g, "").match(/^([a-z][a-z0-9+.\-]*):/i);
-	return m && !/^(https?|mailto)$/i.test(m[1]) ? "#" : v;
-};
 const ico = (n, size = "md") => frappe.utils.icon(n, size);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const _pct = (cur, prev) => (prev ? Math.round((100 * (cur - prev)) / prev) : cur ? 100 : null);
@@ -302,17 +297,18 @@ aura_theme.Dashboards = class Dashboards {
 	}
 
 	// Charts are drawn only once their box has a width (frappe-charts truncates every axis
-	// label to "..." when it measures 0) and are unbound again before the next render, so a
-	// window resize never calls into DOM that has been replaced.
+	// label to "..." when it measures 0, and a hidden box gives NaN sizes). They follow later
+	// size changes, and are destroyed before the next render.
 	chart(el, cfg, tries = 0) {
-		if (!el) return;
-		if (el.clientWidth < 40 && tries < 30) return setTimeout(() => this.chart(el, cfg, tries + 1), 100);
-		if (!document.body.contains(el)) return;
+		if (!el || !document.body.contains(el)) return;
+		const width = el.clientWidth;
+		// after 3 seconds a narrow box is accepted, but a hidden one is waited for
+		if (width < 40 && (tries < 30 || !width)) {
+			return setTimeout(() => this.chart(el, cfg, tries + 1), tries < 30 ? 100 : 500);
+		}
 		try {
 			const c = new frappe.Chart(el, cfg);
-			// frappe-charts redraws on every window resize and throws once its container has been
-			// replaced by a re-render; the dashboard sizes itself with CSS, so drop the listener.
-			if (c.unbindWindowEvents) c.unbindWindowEvents();
+			aura_theme.guard_chart(c);
 			(this._charts = this._charts || []).push(c);
 			return c;
 		} catch (e) {
@@ -321,13 +317,8 @@ aura_theme.Dashboards = class Dashboards {
 	}
 
 	destroy_charts() {
-		(this._charts || []).forEach((c) => {
-			try {
-				c.unbindWindowEvents && c.unbindWindowEvents();
-			} catch (e) {
-				/* already gone */
-			}
-		});
+		// disconnects each chart's ResizeObserver and window listeners
+		(this._charts || []).forEach((c) => c.destroy?.());
 		this._charts = [];
 	}
 

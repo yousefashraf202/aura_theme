@@ -4,6 +4,7 @@ import json
 import frappe
 
 from aura_theme import boot, colors
+from aura_theme.cssutil import css_url
 
 
 DEFAULT_MESSAGES = [
@@ -18,12 +19,27 @@ DEFAULT_MESSAGES = [
 ]
 
 
+COMPANY_KEY = "aura_company_name"
+COMPANY_TTL = 600  # covers changes made without document events
+
+
 def _company_name():
+	"""The default company's name, cached: every website page asks for it."""
 	try:
-		company = frappe.db.get_single_value("Global Defaults", "default_company")
-		return frappe.db.get_value("Company", company, "company_name") if company else None
+		name = frappe.cache.get_value(COMPANY_KEY, expires=True)
+		if name is None:
+			company = frappe.db.get_single_value("Global Defaults", "default_company")
+			name = (frappe.db.get_value("Company", company, "company_name") if company else None) or ""
+			frappe.cache.set_value(COMPANY_KEY, name, expires_in_sec=COMPANY_TTL)
+		return name or None
 	except Exception:
 		return None
+
+
+def clear_company_cache(doc=None, method=None, *args):
+	frappe.cache.delete_value(COMPANY_KEY)
+	# again after commit: a page rendered in between would have cached the old name
+	frappe.db.after_commit.add(lambda: frappe.cache.delete_value(COMPANY_KEY))
 
 
 def update_context(context):
@@ -60,8 +76,7 @@ def update_context(context):
 			"lang": frappe.local.lang or "en",
 		}
 		payload = json.dumps(brand).replace("</", "<\\/")
-		bg = frappe.utils.escape_html(brand["background"]).replace("'", "%27").replace('"', "%22")
-		css += f"body[data-path='login']{{--aura-login-bg:url('{bg}')}}"
+		css += f"body[data-path='login']{{--aura-login-bg:url('{css_url(brand['background'])}')}}"
 		extra = f"<style id='aura-web-tokens'>{css}</style><script>window.aura_brand={payload};</script>"
 		context.head_html = (context.get("head_html") or "") + extra
 	except Exception:
@@ -70,9 +85,13 @@ def update_context(context):
 
 
 def aura_splash_logo() -> str:
-	"""Loading screen logo (Jinja). Always the Aura logo; Website Settings' splash image is ignored."""
+	"""Loading screen image (Jinja): the Theme Settings logo; without one, the Website Settings
+	splash image, otherwise the default mark."""
 	try:
-		logo = boot.get_settings()["logo"]
+		settings = boot.get_settings()
+		logo = settings["logo"]
+		if settings.get("logo_is_default"):
+			logo = frappe.db.get_single_value("Website Settings", "splash_image") or logo
 	except Exception:
 		return boot.DEFAULT_LOGO
 	return boot.DEFAULT_LOGO if str(logo).startswith("/private/") else logo

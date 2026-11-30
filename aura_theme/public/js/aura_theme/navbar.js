@@ -1,9 +1,9 @@
 // Navbar, assembled to match the reference design:
 //   [Home chip] > crumbs ......... [search  Ctrl G]  [flag] [moon] [palette] [bell] [avatar]
 // Everything is additive: if one part fails the stock navbar keeps working.
+import { esc } from "./utils";
 frappe.provide("aura_theme");
 
-const esc = (s) => frappe.utils.escape_html(s == null ? "" : String(s));
 const ico = (n, size = "sm") => frappe.utils.icon(n, size);
 
 // ---- flags (inline SVG; emoji flags render as letters on Windows) ----
@@ -19,7 +19,6 @@ const flag = {
 		return `<span class="aura-flag aura-flag-globe">${ico("es-line-globe", "sm")}</span>`;
 	},
 };
-
 
 aura_theme.navbar = {
 	mac: () => /Mac|iPhone|iPad/.test(navigator.platform || ""),

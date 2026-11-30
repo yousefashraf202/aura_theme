@@ -3,9 +3,8 @@
 //  - dropdown list (with delete) and a "New Reminder" dialog with quick time chips
 //  - when a reminder falls due: an in-app alert plus a browser notification, after asking
 //    the user's permission once. Frappe's scheduler additionally adds it to the bell.
+import { esc } from "./utils";
 frappe.provide("aura_theme");
-
-const esc = (s) => frappe.utils.escape_html(s == null ? "" : String(s));
 
 const ALARM = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.4 1.6"/><path d="M4.5 4.5 2.5 6.5M19.5 4.5l2 2"/></svg>';
 
@@ -32,8 +31,8 @@ aura_theme.reminders = {
 		const m = Math.floor((sec % 3600) / 60);
 		const s = sec % 60;
 		const pad = (n) => String(n).padStart(2, "0");
-		if (h >= 24) return `${Math.floor(h / 24)}d ${h % 24}h`;
-		if (h >= 1) return `${h}h ${pad(m)}m`;
+		if (h >= 24) return __("{0}d {1}h", [Math.floor(h / 24), h % 24]);
+		if (h >= 1) return __("{0}h {1}m", [h, pad(m)]);
 		return `${pad(m)}:${pad(s)}`;
 	},
 
@@ -97,7 +96,8 @@ aura_theme.reminders = {
 	notify_supported: () => "Notification" in window,
 
 	async ask_permission() {
-		if (!this.notify_supported() || Notification.permission !== "default") return Notification && Notification.permission;
+		if (!this.notify_supported()) return "unsupported";
+		if (Notification.permission !== "default") return Notification.permission;
 		try {
 			return await Notification.requestPermission();
 		} catch (e) {
@@ -108,6 +108,37 @@ aura_theme.reminders = {
 	fire(r) {
 		if (this.fired.has(r.name)) return;
 		this.fired.add(r.name);
+		// every open tab gets here; one of them claims the alert, and a visible tab goes first
+		const go = () => this.claim(r).then((mine) => mine && this.alert(r));
+		if (document.hidden) setTimeout(go, 1500);
+		else go();
+	},
+
+	// resolves to true in exactly one tab per reminder
+	claim(r) {
+		const prefix = "aura:rem-fired:";
+		const key = `${prefix}${r.name}:${frappe.session.user}`;
+		const take = () => {
+			try {
+				if (localStorage.getItem(key)) return false;
+				const old = [];
+				for (let i = 0; i < localStorage.length; i++) {
+					const k = localStorage.key(i);
+					if (k.startsWith(prefix) && Date.now() - localStorage.getItem(k) > 24 * 3600 * 1000) old.push(k);
+				}
+				old.forEach((k) => localStorage.removeItem(k));
+				localStorage.setItem(key, Date.now());
+			} catch (e) {
+				/* storage blocked: better to alert twice than not at all */
+			}
+			return true;
+		};
+		// Web Locks (https and localhost) makes check-and-set safe across tabs
+		if (!navigator.locks) return Promise.resolve(take());
+		return navigator.locks.request(key, take).catch(take);
+	},
+
+	alert(r) {
 		frappe.show_alert({ message: `<b>${__("Reminder")}</b><br>${esc(r.description)}`, indicator: "blue" }, 15);
 		if (this.notify_supported() && Notification.permission === "granted") {
 			try {

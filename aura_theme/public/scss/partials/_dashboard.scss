@@ -19,7 +19,7 @@
 	}
 
 	.aura-bad {
-		color: var(--red-600, #dc2626);
+		color: var(--aura-danger-text);
 	}
 }
 
@@ -275,7 +275,7 @@
 
 .aura-row.is-overdue .aura-row-icon {
 	background: color-mix(in srgb, var(--red-500, #ef4444) 14%, transparent);
-	color: var(--red-600, #dc2626);
+	color: var(--aura-danger-text);
 }
 
 .aura-row-main {
@@ -307,7 +307,7 @@
 }
 
 .aura-row.is-overdue .aura-row-note {
-	color: var(--red-600, #dc2626);
+	color: var(--aura-danger-text);
 	font-weight: 600;
 }
 
@@ -636,15 +636,15 @@
 	}
 
 	&.aura-kpi-approval {
-		--k: #f59e0b;
+		--k: var(--aura-amber);
 	}
 
 	&.aura-kpi-draft {
-		--k: #8b5cf6;
+		--k: var(--aura-violet);
 	}
 
 	&.aura-kpi-inbox {
-		--k: #10b981;
+		--k: var(--aura-green);
 	}
 
 	.aura-kpi-icon {
@@ -789,7 +789,7 @@
 
 	&.up {
 		background: color-mix(in srgb, #10b981 16%, transparent);
-		color: #059669;
+		color: var(--aura-green-text);
 	}
 }
 
@@ -1021,15 +1021,15 @@
 	}
 
 	&.tone-amber {
-		--t: #f59e0b;
+		--t: var(--aura-amber);
 	}
 
 	&.tone-red {
-		--t: #ef4444;
+		--t: var(--aura-red);
 	}
 
 	&.tone-green {
-		--t: #10b981;
+		--t: var(--aura-green);
 	}
 
 	&:hover {
@@ -1074,12 +1074,12 @@
 
 	&.up {
 		background: color-mix(in srgb, #10b981 16%, transparent);
-		color: #059669;
+		color: var(--aura-green-text);
 	}
 
 	&.down {
 		background: color-mix(in srgb, #ef4444 14%, transparent);
-		color: #dc2626;
+		color: var(--aura-red-text);
 	}
 }
 
@@ -1156,7 +1156,7 @@
 		}
 
 		&.bad b {
-			color: #dc2626;
+			color: var(--aura-red-text);
 		}
 	}
 }
@@ -1204,12 +1204,12 @@
 	box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 0%, transparent);
 
 	&.tone-red {
-		background: #ef4444;
+		background: var(--aura-red);
 		box-shadow: 0 0 0 4px color-mix(in srgb, #ef4444 18%, transparent);
 	}
 
 	&.tone-amber {
-		background: #f59e0b;
+		background: var(--aura-amber);
 		box-shadow: 0 0 0 4px color-mix(in srgb, #f59e0b 18%, transparent);
 	}
 }

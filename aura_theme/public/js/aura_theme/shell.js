@@ -4,22 +4,17 @@
 //              full name, with the active module's menu opened inline beneath it.
 // On mobile the shell is always the expanded layout, shown as a drawer.
 // A module in the rail only switches the menu; pages open only from the menu.
+import { esc, safe_href, can_patch } from "./utils";
 frappe.provide("aura_theme");
 
-const esc = (s) => frappe.utils.escape_html(s == null ? "" : String(s));
-// links that could run script (javascript:, data: ...) are neutralised; relative, /path, http(s) and mailto pass
-const safe_href = (u) => {
-	const v = String(u == null ? "" : u);
-	const m = v.replace(/[\u0000-\u0020\u007f]/g, "").match(/^([a-z][a-z0-9+.\-]*):/i);
-	return m && !/^(https?|mailto)$/i.test(m[1]) ? "#" : v;
-};
 const slug = (s) => frappe.router.slug(s);
 
 aura_theme.Shell = class Shell {
 	constructor(cfg) {
 		this.cfg = cfg;
 		this.pages = frappe.boot.allowed_workspaces || [];
-		this.roots = this.pages; // every workspace is its own entry, in Workspace order
+		this.prefs = cfg.menu_prefs || { pinned: [], hidden: [] };
+		this.roots = this.arrange(this.pages); // every workspace is its own entry, pinned ones first
 		this.cache = {}; // workspace name -> get_workspace_menu response
 		this.fresh = {}; // workspace name -> already revalidated this page load
 		this.counts = {}; // doctype -> count
@@ -40,14 +35,28 @@ aura_theme.Shell = class Shell {
 
 	// ---------- data helpers ----------
 	page_href(p) {
-		return `/app/${slug(p.title)}`;
+		return p.public ? `/app/${slug(p.title)}` : `/app/private/${slug(p.title)}`;
 	}
 
-	module_from_route() {
-		const route = frappe.get_route() || [];
+	// workspaces someone built (private ones, or without a module) keep Frappe's own page
+	is_custom(p) {
+		return !!p && (!p.public || !p.module);
+	}
+
+	// the custom workspace a route shows as Frappe draws it; null when the dashboard takes over
+	stock_page(route) {
+		if (route[0] !== "Workspaces") return null;
+		const wanted = route.length > 1 ? slug(route[route.length - 1]) : "home";
+		if (wanted === "home" && route[1] !== "private") return null;
+		const page = this.module_from_route(route);
+		return this.is_custom(page) ? page : null;
+	}
+
+	module_from_route(route = frappe.get_route() || []) {
 		if (route[0] === "Workspaces") {
+			const own = route[1] === "private";
 			const wanted = slug(route[route.length - 1] || "home");
-			return this.pages.find((p) => slug(p.title) === wanted) || null;
+			return this.pages.find((p) => !p.public === own && slug(p.title) === wanted) || null;
 		}
 		if (["List", "Form", "Report"].includes(route[0]) && route[1]) {
 			const meta = frappe.get_meta && frappe.get_meta(route[1]);
@@ -57,6 +66,78 @@ aura_theme.Shell = class Shell {
 		return null; // unknown page: keep whatever was active
 	}
 
+	// ---------- pinned and hidden modules (per user) ----------
+	is_pinned(p) {
+		return (this.prefs.pinned || []).includes(p.name);
+	}
+
+	is_hidden(p) {
+		return p.name !== "Home" && (this.prefs.hidden || []).includes(p.name);
+	}
+
+	// pinned modules first, each group in Frappe's order; hidden ones stay in the list, marked
+	arrange(pages) {
+		return [...pages.filter((p) => this.is_pinned(p)), ...pages.filter((p) => !this.is_pinned(p))];
+	}
+
+	default_root() {
+		return this.roots.find((p) => !this.is_hidden(p)) || this.roots[0];
+	}
+
+	choice_rows() {
+		const box = (p, pref, on, label, off) =>
+			`<label class="aura-mp-choice"><input type="checkbox" data-pref="${pref}" data-name="${esc(p.name)}"${on ? " checked" : ""}${off ? " disabled" : ""}> ${esc(label)}</label>`;
+		return this.pages
+			.map((p) => `<div class="aura-mp-row"><span class="aura-mp-name">${esc(__(p.title))}</span>
+				${box(p, "pinned", this.is_pinned(p), __("Pin"))}${box(p, "hidden", this.is_hidden(p), __("Hide"), p.name === "Home")}</div>`)
+			.join("");
+	}
+
+	read_choices(wrapper) {
+		const names = (pref) => [...wrapper.querySelectorAll(`input[data-pref="${pref}"]:checked`)].map((b) => b.dataset.name);
+		return { pinned: names("pinned"), hidden: names("hidden") };
+	}
+
+	customize_menu() {
+		const d = new frappe.ui.Dialog({
+			title: __("Customize menu"),
+			fields: [{ fieldname: "modules", fieldtype: "HTML" }],
+			primary_action_label: __("Save"),
+			primary_action: () => this.save_menu_prefs(d, this.read_choices(d.$wrapper[0])),
+			secondary_action_label: __("Clear all"),
+			secondary_action: () => d.$wrapper.find(".aura-mp-row input").prop("checked", false),
+		});
+		const $body = d.fields_dict.modules.$wrapper;
+		$body.html(`<p class="text-muted">${__("Pinned modules move to the top. Hidden modules leave the menu but still open from search and links.")}</p>
+			<div class="aura-menu-prefs">${this.choice_rows()}</div>`);
+		// a module is pinned or hidden, never both
+		$body.on("change", "input", (e) => {
+			if (e.target.checked) $(e.target).closest(".aura-mp-row").find("input").not(e.target).prop("checked", false);
+		});
+		d.show();
+	}
+
+	async save_menu_prefs(dialog, choices) {
+		let prefs;
+		try {
+			prefs = await frappe.xcall("aura_theme.api.set_menu_prefs", choices);
+		} catch (e) {
+			return; // Frappe shows the error; the dialog stays open
+		}
+		dialog.hide();
+		this.apply_prefs(prefs);
+		frappe.show_alert({ message: __("Menu saved"), indicator: "green" });
+	}
+
+	apply_prefs(prefs) {
+		this.prefs = this.cfg.menu_prefs = prefs;
+		this.roots = this.arrange(this.pages);
+		this.$el.find(".aura-rail-list").html(this.roots.map((p) => this.rail_item(p)).join(""));
+		this.$searches.val("");
+		const root = this.roots.find((p) => p.name === this.active);
+		if (root) this.show_module(root);
+	}
+
 	// ---------- render ----------
 	render() {
 		this.$el = $(`
@@ -64,13 +145,16 @@ aura_theme.Shell = class Shell {
 				<nav class="aura-rail">
 					<a class="aura-rail-logo ${this.cfg.logo_dark_set ? "" : "on-light"} ${this.cfg.logo_is_default ? "is-default" : ""}" href="/app" title="${esc(__("Home"))}">
 						<span class="aura-logo-tile"><img alt="" src="${esc(this.cfg.logo_dark)}"></span>
-						${this.cfg.logo_is_default ? `<span class="aura-logo-name">${__("Gridify")}</span>` : ""}
+						${this.logo_name()}
 					</a>
 					<div class="aura-rail-search">
 						<input type="search" class="form-control" placeholder="${__("Search menu")}"
 							aria-label="${__("Search menu")}" autocomplete="off">
 					</div>
 					<ul class="aura-rail-list">${this.roots.map((p) => this.rail_item(p)).join("")}</ul>
+					<button class="aura-rail-edit" type="button" title="${__("Customize menu")}" aria-label="${__("Customize menu")}">
+						${frappe.utils.icon("es-line-edit", "sm")}
+					</button>
 					<button class="aura-rail-toggle" type="button"></button>
 				</nav>
 				<section class="aura-panel" aria-label="${__("Module menu")}">
@@ -102,15 +186,29 @@ aura_theme.Shell = class Shell {
 		this.$searches = this.$el.find(".aura-rail-search input, .aura-panel-search input");
 
 		// mobile menu button, placed first in the navbar
-		$(`<button type="button" class="btn aura-shell-toggle" aria-label="${__("Open menu")}">
+		this.menu_button = $(`<button type="button" class="btn aura-shell-toggle" aria-label="${__("Open menu")}" aria-expanded="false" aria-controls="aura-shell">
 				${frappe.utils.icon("menu", "md")}
-			</button>`).prependTo(".navbar > .container");
+			</button>`).prependTo(".navbar > .container")[0];
 
 		document.body.classList.add("aura-shell-on");
 	}
 
+	// the name beside the default logo; an uploaded logo stands on its own
+	logo_name() {
+		if (!this.cfg.logo_is_default) return "";
+		const name = this.cfg.brand_name;
+		return `<span class="aura-logo-name">${esc(!name || name === "Gridify" ? __("Gridify") : name)}</span>`;
+	}
+
 	rail_item(p) {
-		return `<li class="aura-rail-row" data-name="${esc(p.name)}">
+		const next = this.roots[this.roots.indexOf(p) + 1];
+		const marks = [
+			this.is_hidden(p) && "is-pref-hidden",
+			this.is_pinned(p) && !(next && this.is_pinned(next)) && "is-pin-end",
+		]
+			.filter(Boolean)
+			.join(" ");
+		return `<li class="aura-rail-row ${marks}" data-name="${esc(p.name)}">
 			<a class="aura-rail-item" href="${this.page_href(p)}" data-name="${esc(p.name)}" title="${esc(__(p.title))}">
 				<span class="aura-rail-icon">${frappe.utils.icon(p.icon || "folder-normal", "md")}</span>
 				<span class="aura-rail-label">${esc(__(p.title))}</span>
@@ -161,24 +259,34 @@ aura_theme.Shell = class Shell {
 			.join("")}</div>`;
 	}
 
-	async refresh(root) {
-		this.fresh[root.name] = 1;
+	// with_counts false (the background prefetch) skips the record counts, which are the
+	// expensive part: the module stays stale, so opening it fetches them.
+	async refresh(root, with_counts = true) {
+		if (with_counts) this.fresh[root.name] = 1;
 		let data;
 		try {
 			data = await frappe.xcall("aura_theme.menu.get_workspace_menu", {
 				page: JSON.stringify({ name: root.name, title: root.title, public: root.public }),
+				with_counts: with_counts ? 1 : 0,
 			});
 		} catch (e) {
-			this.fresh[root.name] = 0;
+			if (with_counts) this.fresh[root.name] = 0;
 			if (!this.cache[root.name] && this.active === root.name) {
 				this.container().html(`<div class="aura-panel-empty text-muted">${__("Could not load this menu.")}</div>`);
 			}
 			return;
 		}
+		// never lose counts that are already known
+		if (!with_counts) data.counts = { ...this.known_counts(root.name), ...data.counts };
 		const changed = JSON.stringify(data) !== JSON.stringify(this.cache[root.name]);
 		this.cache[root.name] = data;
 		aura_theme.store.set(`menu:${root.name}`, { t: Date.now(), data });
 		if (changed && this.active === root.name) this.render_body(root);
+	}
+
+	known_counts(name) {
+		const data = this.cache[name] || (aura_theme.store.get(`menu:${name}`, null) || {}).data;
+		return (data && data.counts) || {};
 	}
 
 	// Warm the browser cache for every other module while the browser is idle, so opening
@@ -187,13 +295,14 @@ aura_theme.Shell = class Shell {
 		if (this._prefetching) return;
 		this._prefetching = true;
 		const queue = this.roots.filter((r) => {
+			if (this.is_hidden(r)) return false;
 			const hit = aura_theme.store.get(`menu:${r.name}`, null);
 			return !hit || Date.now() - hit.t > 24 * 3600 * 1000;
 		});
 		const next = async () => {
 			const r = queue.shift();
 			if (!r) return;
-			if (!this.fresh[r.name]) await this.refresh(r);
+			if (!this.fresh[r.name]) await this.refresh(r, false);
 			setTimeout(next, 300);
 		};
 		(window.requestIdleCallback || ((fn) => setTimeout(fn, 1500)))(next);
@@ -356,14 +465,22 @@ aura_theme.Shell = class Shell {
 		const route = frappe.get_route() || [];
 
 		// /app and /app/home show the dashboard; /app/<module> shows that module's
-		// dashboard (when enabled). Stock workspace pages are never shown.
+		// dashboard (when enabled). Custom workspaces show Frappe's own page.
+		document.body.classList.remove("aura-stock-ws");
 		if (route[0] === "Workspaces") {
 			const wanted = route.length > 1 ? slug(route[route.length - 1]) : "home";
-			if (wanted === "home") {
+			const custom = this.stock_page(route);
+			if (custom) {
+				document.body.classList.add("aura-stock-ws");
+				if (custom.name !== this.active) this.show_module(custom);
+				else this.mark_current();
+				return this.close_drawer();
+			}
+			if (wanted === "home" && route[1] !== "private") {
 				aura_theme.show_dashboard();
-				if (!this.active && first) this.show_module(this.roots[0]);
+				if (!this.active && first) this.show_module(this.default_root());
 			} else {
-				const root = this.module_from_route();
+				const root = this.module_from_route(route);
 				if (!root || !this.cfg.enable_module_dashboards) {
 					frappe.set_route("Workspaces", "home");
 					return;
@@ -378,7 +495,7 @@ aura_theme.Shell = class Shell {
 		// Opening a page from the open module's menu keeps that menu in place, even when the
 		// page belongs to another module.
 		if (this.active && !first && this.mark_current()) return this.close_drawer();
-		const root = this.module_from_route() || (first && this.roots[0]) || null;
+		const root = this.module_from_route() || (first && this.default_root()) || null;
 		if (root && root.name !== this.active) this.show_module(root);
 		else this.mark_current();
 		this.close_drawer();
@@ -413,11 +530,39 @@ aura_theme.Shell = class Shell {
 	open_drawer() {
 		document.body.classList.add("aura-drawer-open");
 		this.$backdrop.prop("hidden", false);
+		this.menu_button?.setAttribute("aria-expanded", "true");
+		const start = this.$el[0].querySelector(".aura-rail-item.active") || this.drawer_focusables()[0];
+		start?.focus();
 	}
 
 	close_drawer() {
+		const had_focus =
+			document.body.classList.contains("aura-drawer-open") && this.$el[0].contains(document.activeElement);
 		document.body.classList.remove("aura-drawer-open");
 		this.$backdrop.prop("hidden", true);
+		this.menu_button?.setAttribute("aria-expanded", "false");
+		if (had_focus) this.menu_button?.focus();
+	}
+
+	drawer_focusables() {
+		const all = this.$el[0].querySelectorAll("a[href], button:not([disabled]), input:not([disabled])");
+		return [...all].filter((x) => x.getClientRects().length);
+	}
+
+	// while the phone drawer is open, Tab and Shift+Tab stay inside it
+	trap_tab(e) {
+		if (e.key !== "Tab" || !this.mobile.matches || !document.body.classList.contains("aura-drawer-open")) return;
+		const list = this.drawer_focusables();
+		if (!list.length) return;
+		const at = document.activeElement;
+		const inside = this.$el[0].contains(at);
+		let to = null;
+		if (e.shiftKey) {
+			if (!inside || at === list[0]) to = list[list.length - 1];
+		} else if (!inside || at === list[list.length - 1]) to = list[0];
+		if (!to) return;
+		e.preventDefault();
+		to.focus();
 	}
 
 	filter(q) {
@@ -466,9 +611,13 @@ aura_theme.Shell = class Shell {
 			} else if (!this.panel_open) this.set_panel(true);
 			this.show_module(root);
 			// (with per-module dashboards switched off there is no Overview to open, so only the menu changes)
-			if (this.cfg.enable_module_dashboards || root.name === "Home") frappe.set_route(this.page_href(root).replace(/^\/app\//, ""));
+			if (this.cfg.enable_module_dashboards || root.name === "Home" || this.is_custom(root)) frappe.set_route(this.page_href(root).replace(/^\/app\//, ""));
 		});
 
+		this.$el.on("click", ".aura-rail-edit", () => {
+			this.close_drawer();
+			this.customize_menu();
+		});
 		this.$toggle.on("click", () => this.set_mode(this.mode === "expanded" ? "compact" : "expanded"));
 		this.$el.on("click", ".aura-panel-close", () => this.set_panel(false));
 		this.$el.on("click", ".aura-panel-fold", () => {
@@ -500,8 +649,23 @@ aura_theme.Shell = class Shell {
 		// NB: must not return a value; jQuery treats `return false` as preventDefault, which blocks typing
 		$(document).on("keydown", (e) => {
 			if (e.key === "Escape") this.close_drawer();
+			this.trap_tab(e);
 		});
 	}
+};
+
+// Standard workspace pages are hidden behind the dashboard, so Frappe need not draw them:
+// charts drawn into a hidden box log errors, and the page data is fetched for nothing.
+aura_theme.skip_hidden_workspaces = function (shell) {
+	const proto = frappe.views.Workspace?.prototype;
+	if (proto?._aura_skip || !can_patch(proto, "show_page", "Workspace")) return;
+	proto._aura_skip = true;
+	const show_page = proto.show_page;
+	proto.show_page = function (...args) {
+		const route = frappe.get_route() || [];
+		if (route[0] === "Workspaces" && !shell.stock_page(route)) return Promise.resolve();
+		return show_page.apply(this, args);
+	};
 };
 
 aura_theme.start_shell = function () {
@@ -514,6 +678,7 @@ aura_theme.start_shell = function () {
 	if (!cfg || !cfg.enable_shell || aura_theme.safe_mode() || frappe.session.user === "Guest") return;
 	try {
 		aura_theme.shell = new aura_theme.Shell(cfg);
+		aura_theme.skip_hidden_workspaces(aura_theme.shell);
 	} catch (e) {
 		// A shell failure must never block the desk: fall back to the stock sidebar.
 		document.body.classList.remove("aura-shell-on");

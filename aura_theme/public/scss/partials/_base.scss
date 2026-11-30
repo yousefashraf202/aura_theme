@@ -11,6 +11,15 @@ html {
 	--aura-soft-strong: rgba(3, 136, 247, 0.18);
 	--aura-ring: rgba(3, 136, 247, 0.28);
 	--aura-on-primary: #fff;
+
+	// status colours, defined once; the *-text shades are for text on page and soft backgrounds
+	--aura-red: #ef4444;
+	--aura-amber: #f59e0b;
+	--aura-green: #10b981;
+	--aura-violet: #8b5cf6;
+	--aura-red-text: #dc2626;
+	--aura-green-text: #059669;
+	--aura-danger-text: var(--red-600, #dc2626);
 }
 
 html[data-theme="dark"] {
@@ -19,6 +28,11 @@ html[data-theme="dark"] {
 	--aura-soft: rgba(3, 136, 247, 0.16);
 	--aura-soft-strong: rgba(3, 136, 247, 0.26);
 	--aura-ring: rgba(3, 136, 247, 0.4);
+
+	// lighter shades so red and green text stays readable on dark surfaces
+	--aura-red-text: #f87171;
+	--aura-green-text: #34d399;
+	--aura-danger-text: #f87171;
 }
 
 // `html[data-theme]` (0,1,1) outranks Frappe's `:root` and `[data-theme="x"]` (0,1,0)

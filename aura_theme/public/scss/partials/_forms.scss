@@ -314,12 +314,12 @@
 	}
 
 	&.paid .aura-sum-value {
-		color: #059669;
+		color: var(--aura-green-text);
 	}
 
 	&.bad .aura-sum-value,
 	&.bad .aura-sum-label {
-		color: #dc2626;
+		color: var(--aura-red-text);
 	}
 }
 

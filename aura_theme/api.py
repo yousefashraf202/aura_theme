@@ -1,11 +1,11 @@
 import re
 
 import frappe
-from frappe.rate_limiter import rate_limit
 from frappe.utils import cint
 
 MAX_DOCTYPES = 150  # per menu build (server side, from workspace content)
-MAX_DOCTYPES_API = 60  # per call from the browser
+MENU_PREFS_KEY = "aura_menu_prefs"  # per-user default (DefaultValue), no schema change
+MAX_MENU_PREFS = 200
 _SCHEME = re.compile(r"^([a-z][a-z0-9+.\-]*):", re.I)
 _SAFE_SCHEMES = ("http", "https", "mailto")
 
@@ -25,21 +25,9 @@ def safe_url(url):
 CAP = 10000  # counts above this are shown as "10K+"
 
 
-@frappe.whitelist()
-@rate_limit(limit=300, seconds=60)
-@frappe.read_only()
-def get_doctype_counts(doctypes) -> dict:
-	"""Record counts for the sidebar badges.
-
-	Permission aware: only DocTypes the user may read are returned, and users with
-	row-level restrictions get counts through get_list so they never see totals
-	for rows they cannot open. Unrestricted users get a cheap, cached COUNT(*).
-	"""
-	try:
-		doctypes = frappe.parse_json(doctypes) or []
-	except Exception:
-		return {}
-	return counts_for(doctypes, limit=MAX_DOCTYPES_API)
+def slug(doctype: str) -> str:
+	"""Desk route part for a DocType: "Sales Invoice" -> "sales-invoice"."""
+	return frappe.scrub(doctype).replace("_", "-")
 
 
 def counts_for(doctypes, limit=MAX_DOCTYPES) -> dict:
@@ -106,3 +94,40 @@ def set_user_preset(preset: str | None = None) -> dict:
 
 	settings = boot.get_settings()
 	return {"preset": settings["preset"], "user_preset": settings["user_preset"], "css": settings["css"]}
+
+
+def _names(value) -> list:
+	"""Workspace names from a list (or its JSON), cleaned; anything else is empty."""
+	try:
+		value = frappe.parse_json(value) if isinstance(value, str) else value
+	except Exception:
+		return []
+	if not isinstance(value, list):
+		return []
+	return list(dict.fromkeys(v for v in value if isinstance(v, str) and 0 < len(v) <= 140))[:MAX_MENU_PREFS]
+
+
+def get_menu_prefs() -> dict:
+	"""The current user's pinned and hidden sidebar modules."""
+	try:
+		stored = frappe.parse_json(frappe.defaults.get_user_default(MENU_PREFS_KEY) or "{}")
+	except Exception:
+		stored = {}
+	if not isinstance(stored, dict):
+		stored = {}
+	return {"pinned": _names(stored.get("pinned")), "hidden": _names(stored.get("hidden"))}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_menu_prefs(pinned=None, hidden=None) -> dict:
+	"""Save the current user's pinned and hidden modules. "Home" cannot be hidden."""
+	if frappe.session.user == "Guest":
+		frappe.throw(frappe._("Please sign in."), frappe.PermissionError)
+	pinned = _names(pinned)
+	hidden = [n for n in _names(hidden) if n != "Home" and n not in pinned]
+	prefs = {"pinned": pinned, "hidden": hidden}
+	if pinned or hidden:
+		frappe.defaults.set_user_default(MENU_PREFS_KEY, frappe.as_json(prefs, indent=None))
+	else:
+		frappe.defaults.clear_user_default(MENU_PREFS_KEY)
+	return prefs
